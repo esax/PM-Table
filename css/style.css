@@ -221,7 +221,7 @@ html, body {
   flex-wrap: wrap;
 }
 
-.rpg-select, .rpg-input {
+.rpg-select {
   background: var(--bg-panel-deep);
   color: var(--text-main);
   border: 2px solid var(--border-ivory);
@@ -230,9 +230,6 @@ html, body {
   font-family: var(--font-pixel);
   font-size: 13px;
 }
-
-.rpg-input { width: 195px; }
-.rpg-input::placeholder { color: #7e89b3; }
 
 /* === Map Stage === */
 .map-stage {
@@ -414,15 +411,123 @@ html, body {
 .meta-rating.hidden { display: none; }
 
 .btn-tabelog {
-  margin-left: auto;
+  margin-left: 0;
   background: #8c3f08;
+  border: 2px solid #ffbd59;
+  color: #fff3cc;
+  font-size: 13px;
+  padding: 4px 12px;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+
+/* Leaflet's `.leaflet-container a` (color #0078A8) beats a single class.
+   Match the container plus the button class so the label stays cream. */
+.leaflet-container a.popup-tabelog-btn,
+.leaflet-container a.popup-tabelog-btn:link,
+.leaflet-container a.popup-tabelog-btn:visited,
+a.rpg-btn.popup-tabelog-btn,
+a.rpg-btn.popup-tabelog-btn:link,
+a.rpg-btn.popup-tabelog-btn:visited {
+  color: #fff3cc;
+  text-decoration: none;
+}
+
+.rpg-btn.btn-tabelog:hover,
+.leaflet-container a.popup-tabelog-btn:hover {
+  background: #b86a14;
+  border-color: #ffe7a3;
+  color: #fffdf6;
+}
+
+.rpg-btn.btn-tabelog:active,
+.leaflet-container a.popup-tabelog-btn:active {
+  background: #6e3208;
   border-color: #ffbd59;
-  color: #fff8e6;
-  font-size: 12px;
-  padding: 3px 9px;
+  color: #fff3cc;
+}
+
+.leaflet-container a.popup-tabelog-btn .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:link .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:visited .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:hover .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:active .tabelog-star,
+a.rpg-btn.popup-tabelog-btn .tabelog-star {
+  color: #ffd866;
 }
 
 .btn-tabelog.hidden { display: none; }
+
+.tabelog-link-ico {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Cuisine pill and the 4-slot Tabelog budget meter share one row. */
+.meta-cuisine-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+
+.meta-cuisine-row > .meta-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.meta-cuisine-row:has(.price-meter) > .meta-badge {
+  max-width: calc(100% - 10rem);
+}
+
+.price-meter {
+  flex: 1 1 auto;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: max-content;
+  max-width: 100%;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-font-smoothing: none;
+}
+
+.price-label {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: #d8ccb0;
+  letter-spacing: 0.03em;
+  text-shadow: 1px 1px 0 #140e08;
+}
+
+.price-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-num);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.price-slot.is-on {
+  color: #ffd84a;
+  text-shadow: 1px 1px 0 #1a0c06;
+}
+
+.price-meter[data-level="4"] .price-slot.is-on {
+  color: #ffd84a;
+  text-shadow: 1px 1px 0 #1a0c06, 0 0 5px rgba(245, 196, 56, 0.9);
+}
+
+.price-slot.is-off {
+  color: rgba(214, 204, 180, 0.5);
+}
 
 .dialog-address {
   padding: 2px 12px 8px;
@@ -567,14 +672,21 @@ html, body {
 .ranking-item {
   background: #0d1226;
   border: 2px solid #354175;
-  padding: 7px 9px;
+  padding: 10px 12px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  /* Column flex parents shrink items to min-height and let the meta line
+     paint through the border. Size every row to its own text instead. */
+  height: auto;
+  max-height: none;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 
-.ranking-item:hover {
+.ranking-item:hover,
+.ranking-item:active {
   border-color: var(--accent-gold);
   background: #1a234a;
 }
@@ -582,13 +694,31 @@ html, body {
 .ranking-item-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
 }
 
-.ranking-name { font-size: 14px; color: #fff6d1; }
-.ranking-visits { font-size: 12px; color: var(--accent-red); flex-shrink: 0; }
-.ranking-sub { font-size: 11px; color: var(--text-muted); display: flex; gap: 8px; }
+.ranking-name {
+  font-size: 14px;
+  color: #fff6d1;
+  line-height: 1.4;
+  min-width: 0;
+}
+.ranking-visits {
+  font-size: 12px;
+  color: var(--accent-red);
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+.ranking-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  line-height: 1.4;
+}
 
 /* === Welcome Hint === */
 .map-hint {
@@ -607,7 +737,6 @@ html, body {
 
 @media (max-width: 720px) {
   .hud-brand h1 { font-size: 17px; }
-  .rpg-input { width: 140px; }
   .rpg-dialog { right: 8px; bottom: 8px; width: calc(100vw - 16px); max-height: 62vh; }
   .pm-portrait { width: 48px; height: 48px; }
 }
@@ -908,12 +1037,11 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     align-items: stretch;
   }
   .extra-filters .rpg-select,
-  .extra-filters .rpg-input,
   .extra-filters .rpg-btn {
     width: 100%;
     justify-content: center;
   }
-  .rpg-input, .rpg-select { font-size: 16px; }
+  .rpg-select { font-size: 16px; }
 
   .cuisine-chips { width: 100%; margin-top: 0; }
   .cuisine-chip { min-height: 36px; }
@@ -982,7 +1110,13 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     -webkit-overflow-scrolling: touch;
   }
 
-  .ranking-item { min-height: 44px; }
+  .ranking-item {
+    height: auto;
+    max-height: none;
+    flex-shrink: 0;
+    padding: 12px;
+    overflow: visible;
+  }
 
   .rpg-dialog {
     left: 8px;
@@ -1011,6 +1145,12 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     max-height: none;
     overflow: visible;
   }
+
+  .price-meter { gap: 4px; }
+  .price-label { font-size: 12px; }
+  .price-slots { font-size: 11px; gap: 1px; }
+  .meta-cuisine-row:has(.price-meter) > .meta-badge { max-width: calc(100% - 9rem); }
+  .btn-tabelog { font-size: 12px; padding: 5px 10px; }
 
   .leaflet-bottom {
     margin-bottom: env(safe-area-inset-bottom);

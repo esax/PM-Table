@@ -8,6 +8,39 @@
     japanese: "japanese", sushi: "japanese", meat: "meat", chinese: "chinese",
     french: "western", italian: "western", western: "western", noodles: "noodles", cafe: "cafe", other: "other"
   };
+  /* North-to-south. Used to match addresses and to break count ties. */
+  const PREFECTURES = [
+    "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県",
+    "埼玉県", "千葉県", "東京都", "神奈川県", "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県",
+    "岐阜県", "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県",
+    "鳥取県", "島根県", "岡山県", "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県", "福岡県",
+    "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
+  ];
+  const SHORT_PREFECTURES = [["神奈川", "神奈川県"], ["東京", "東京都"], ["大阪", "大阪府"], ["京都", "京都府"]];
+  const OVERSEAS = "overseas";
+
+  function matchFullPrefecture(text) {
+    if (!text) return null;
+    for (let i = 0; i < PREFECTURES.length; i++) {
+      if (text.indexOf(PREFECTURES[i]) !== -1) return PREFECTURES[i];
+    }
+    return null;
+  }
+
+  function matchShortPrefecture(text) {
+    if (!text) return null;
+    for (let i = 0; i < SHORT_PREFECTURES.length; i++) {
+      if (text.indexOf(SHORT_PREFECTURES[i][0]) !== -1) return SHORT_PREFECTURES[i][1];
+    }
+    return null;
+  }
+
+  function detectPrefecture(r) {
+    const address = (r.address || "").trim();
+    const area = (r.area || "").trim();
+    if (address) return matchFullPrefecture(address) || matchShortPrefecture(address);
+    return matchFullPrefecture(area) || matchShortPrefecture(area);
+  }
   function cuisineDot(cat, size) {
     const key = CUISINE_COLOR_KEY[cat] || "other";
     return '<span class="cdot cdot-' + key + (size ? " cdot-" + size : "") + '" aria-hidden="true"></span>';
@@ -25,7 +58,7 @@
   }
 
   const state = {
-    lang: "ja", pmFilter: "all", cuisineFilter: "all", search: "",
+    lang: "ja", pmFilter: "all", cuisineFilter: "all", prefectureFilter: "all",
     allStarOnly: false, favOnly: false, hideClosed: false, selectedId: null,
     data: [], filtered: [], favs: loadFavs(), byId: new Map()
   };
@@ -81,7 +114,7 @@
     let n = 0;
     if (state.pmFilter !== "all") n++;
     if (state.cuisineFilter !== "all") n++;
-    if (state.search.trim()) n++;
+    if (state.prefectureFilter !== "all") n++;
     if (state.allStarOnly) n++;
     if (state.favOnly) n++;
     if (state.hideClosed) n++;
@@ -264,6 +297,41 @@
     }).join("") + "</div>";
   }
 
+  function priceMeterHtml(r) {
+    const level = r.price_level;
+    if (level !== 1 && level !== 2 && level !== 3 && level !== 4) return "";
+    const L10N = t();
+    const parts = [];
+    if (r.budget_dinner) parts.push(L10N.budgetDinner + " " + r.budget_dinner);
+    if (r.budget_lunch) parts.push(L10N.budgetLunch + " " + r.budget_lunch);
+    const label = parts.join(" / ");
+    let slots = "";
+    for (let i = 1; i <= 4; i++) {
+      slots += '<span class="price-slot ' + (i <= level ? "is-on" : "is-off") + '" aria-hidden="true">$</span>';
+    }
+    const tip = label ? ' title="' + esc(label) + '"' : "";
+    const spoken = "Price: " + (label || "$".repeat(level));
+    return '<span class="price-meter" data-level="' + level + '" role="img"' + tip + ' aria-label="' + esc(spoken) + '">' +
+      '<span class="price-label">Price:</span>' +
+      '<span class="price-slots">' + slots + "</span></span>";
+  }
+
+  function tabelogHtml(r) {
+    const L10N = t();
+    const hasRating = r.tabelog_rating != null;
+    const hasUrl = !!r.tabelog_url;
+    if (!hasRating && !hasUrl) return "";
+    const name = esc(L10N.tabelogScore);
+    const score = hasRating ? Number(r.tabelog_rating).toFixed(2) : "";
+    if (hasUrl) {
+      const linkIco = '<span class="tabelog-link-ico" aria-hidden="true">🔗</span>';
+      const star = hasRating ? '<span class="tabelog-star" aria-hidden="true">★</span> ' : "";
+      const body = star + name + (hasRating ? " " + score + " " : " ") + linkIco;
+      return '<a class="rpg-btn btn-tabelog popup-tabelog-btn" href="' + esc(r.tabelog_url) + '" target="_blank" rel="noopener noreferrer">' + body + "</a>";
+    }
+    return '<span class="meta-badge meta-rating">★ ' + name + " " + score + "</span>";
+  }
+
   function cardHtml(r) {
     const L10N = t();
     const name = r.hotel ? r.name + "（" + r.hotel + "）" : r.name;
@@ -274,9 +342,11 @@
         '<div class="card-actions">' + starBtnHtml(r) + '<button type="button" class="rpg-close-btn card-close" aria-label="Close">✕</button></div>' +
       "</div>" +
       '<div class="dialog-meta-bar">' +
-        '<span class="meta-badge">' + cuisineDot(r.category, "badge") + " " + esc(L10N.cuisineWord) + "：" + esc(genre) + "</span>" +
-        (r.tabelog_rating != null ? '<span class="meta-badge meta-rating">★ ' + esc(L10N.tabelogScore) + " " + r.tabelog_rating.toFixed(2) + "</span>" : "") +
-        (r.tabelog_url ? '<a class="rpg-btn btn-tabelog" href="' + esc(r.tabelog_url) + '" target="_blank" rel="noopener noreferrer">' + esc(L10N.tabelogBtn) + "</a>" : "") +
+        '<div class="meta-cuisine-row">' +
+          '<span class="meta-badge">' + cuisineDot(r.category, "badge") + " " + esc(L10N.cuisineWord) + "：" + esc(genre) + "</span>" +
+          priceMeterHtml(r) +
+        "</div>" +
+        tabelogHtml(r) +
       "</div>" +
       '<div class="dialog-address">' + esc(r.area || "") + (r.address && r.address !== r.area ? " · " + esc(r.address) : "") + (r.geo_precision === "area" ? " " + esc(L10N.areaApprox) : "") + "</div>" +
       '<div class="dialog-section-label">' + esc(L10N.partyLabel) + "</div>" +
@@ -380,7 +450,7 @@
     });
     document.getElementById("ui-stat-spots").textContent = L10N.statSpots;
     document.getElementById("ui-stat-visits").textContent = L10N.statVisits;
-    document.getElementById("search-input").placeholder = L10N.searchPlaceholder;
+    renderPrefectureSelect();
     document.getElementById("ui-ranking-btn").textContent = L10N.rankingBtn;
     document.getElementById("ui-ranking-title").textContent = L10N.rankingTitle;
     document.getElementById("ui-fav-btn").textContent = L10N.favBtn;
@@ -480,24 +550,72 @@
     Object.entries(L10N.cuisines).forEach(([k, label]) => mk(k, label));
   }
 
+  function renderPrefectureSelect() {
+    const L10N = t();
+    const sel = document.getElementById("prefecture-select");
+    if (!sel) return;
+    const counts = new Map();
+    let overseas = 0;
+    state.data.forEach((r) => {
+      if (r.prefecture) counts.set(r.prefecture, (counts.get(r.prefecture) || 0) + 1);
+      else overseas++;
+    });
+    const names = [...counts.keys()].sort((a, b) => {
+      if (a === "東京都" && b !== "東京都") return -1;
+      if (b === "東京都" && a !== "東京都") return 1;
+      const byCount = counts.get(b) - counts.get(a);
+      if (byCount) return byCount;
+      return PREFECTURES.indexOf(a) - PREFECTURES.indexOf(b);
+    });
+    sel.innerHTML = "";
+    const add = (value, label) => {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = label;
+      if (value === state.prefectureFilter) opt.selected = true;
+      sel.appendChild(opt);
+    };
+    add("all", L10N.allPrefectures);
+    names.forEach((name) => add(name, name + " (" + counts.get(name) + ")"));
+    if (overseas) add(OVERSEAS, L10N.overseasOther + " (" + overseas + ")");
+    sel.setAttribute("aria-label", L10N.allPrefectures);
+  }
+
   function filterData() {
-    const q = state.search.trim().toLowerCase();
     state.filtered = state.data.filter((r) => {
       if (r.lat == null || r.lng == null) return false;
       if (state.pmFilter !== "all" && !(r.pm_counts[state.pmFilter] > 0)) return false;
       if (state.cuisineFilter !== "all" && r.category !== state.cuisineFilter) return false;
+      if (state.prefectureFilter === OVERSEAS) {
+        if (r.prefecture) return false;
+      } else if (state.prefectureFilter !== "all" && r.prefecture !== state.prefectureFilter) return false;
       if (state.hideClosed && r.closed) return false;
       if (state.allStarOnly && Object.keys(r.pm_counts).length < 3) return false;
       if (state.favOnly && !state.favs.has(r.id)) return false;
-      if (q) {
-        const hay = (r.name + " " + r.hotel + " " + r.area + " " + r.address + " " + r.genre_ja + " " + r.visits.map((v) => v.companions).join(" ")).toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
   }
 
-  function updateMarkers() {
+  function fitFilteredBounds() {
+    if (!map || state.prefectureFilter === "all") return;
+    const pts = state.filtered.filter((r) => r.lat != null && r.lng != null);
+    if (!pts.length) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobile = isMobile();
+    const padding = mobile ? [28, 36] : [48, 48];
+    if (pts.length === 1) {
+      const zoom = 14;
+      if (reduce) map.setView([pts[0].lat, pts[0].lng], zoom, { animate: false });
+      else map.flyTo([pts[0].lat, pts[0].lng], zoom, { duration: 0.7 });
+      return;
+    }
+    const bounds = L.latLngBounds(pts.map((r) => [r.lat, r.lng]));
+    const opts = { padding: padding, maxZoom: 13 };
+    if (reduce) map.fitBounds(bounds, opts);
+    else map.flyToBounds(bounds, Object.assign({ duration: 0.7 }, opts));
+  }
+
+  function updateMarkers(opts) {
     filterData();
     clusterGroup.clearLayers();
     markerById.clear();
@@ -529,6 +647,7 @@
     renderLists();
     updateFavButtons();
     updateFilterBadge();
+    if (opts && opts.fit) fitFilteredBounds();
   }
 
   function listItemHtml(r, i, withUnstar) {
@@ -552,12 +671,11 @@
         const r = state.byId.get(el.dataset.id);
         if (!r) return;
         if (!markerById.has(r.id)) { // hidden by current filters -> relax filters
-          state.pmFilter = "all"; state.cuisineFilter = "all"; state.search = ""; state.allStarOnly = false; state.hideClosed = false;
-          document.getElementById("search-input").value = "";
+          state.pmFilter = "all"; state.cuisineFilter = "all"; state.prefectureFilter = "all"; state.allStarOnly = false; state.hideClosed = false;
           document.getElementById("btn-allstar").classList.remove("active");
           document.getElementById("btn-hide-closed").classList.remove("active");
           document.getElementById("btn-hide-closed").setAttribute("aria-pressed", "false");
-          renderPmFilters(); renderCuisineSelect(); renderCuisineChips(); updateMarkers();
+          renderPmFilters(); renderCuisineSelect(); renderCuisineChips(); renderPrefectureSelect(); updateMarkers();
         }
         openSpot(r);
         if (isMobile()) {
@@ -593,7 +711,10 @@
     });
     document.querySelectorAll(".lang-btn").forEach((btn) => btn.addEventListener("click", () => { state.lang = btn.dataset.lang; applyStaticText(); }));
     document.getElementById("cuisine-select").addEventListener("change", (e) => { state.cuisineFilter = e.target.value; renderCuisineChips(); updateMarkers(); });
-    document.getElementById("search-input").addEventListener("input", (e) => { state.search = e.target.value; updateMarkers(); });
+    document.getElementById("prefecture-select").addEventListener("change", (e) => {
+      state.prefectureFilter = e.target.value;
+      updateMarkers({ fit: state.prefectureFilter !== "all" });
+    });
     document.getElementById("btn-allstar").addEventListener("click", (e) => { state.allStarOnly = !state.allStarOnly; e.currentTarget.classList.toggle("active", state.allStarOnly); updateMarkers(); });
     document.getElementById("btn-hide-closed").addEventListener("click", (e) => {
       state.hideClosed = !state.hideClosed;
@@ -665,7 +786,7 @@
     syncChrome();
     const res = await fetch("data/restaurants.json");
     state.data = await res.json();
-    state.data.forEach((r) => state.byId.set(r.id, r));
+    state.data.forEach((r) => { r.prefecture = detectPrefecture(r); state.byId.set(r.id, r); });
     applyStaticText();
     updateMarkers();
     scheduleMapSize();
