@@ -567,14 +567,21 @@ html, body {
 .ranking-item {
   background: #0d1226;
   border: 2px solid #354175;
-  padding: 7px 9px;
+  padding: 10px 12px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  /* Column flex parents shrink items to min-height and let the meta line
+     paint through the border. Size every row to its own text instead. */
+  height: auto;
+  max-height: none;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 
-.ranking-item:hover {
+.ranking-item:hover,
+.ranking-item:active {
   border-color: var(--accent-gold);
   background: #1a234a;
 }
@@ -582,13 +589,31 @@ html, body {
 .ranking-item-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
 }
 
-.ranking-name { font-size: 14px; color: #fff6d1; }
-.ranking-visits { font-size: 12px; color: var(--accent-red); flex-shrink: 0; }
-.ranking-sub { font-size: 11px; color: var(--text-muted); display: flex; gap: 8px; }
+.ranking-name {
+  font-size: 14px;
+  color: #fff6d1;
+  line-height: 1.4;
+  min-width: 0;
+}
+.ranking-visits {
+  font-size: 12px;
+  color: var(--accent-red);
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+.ranking-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  line-height: 1.4;
+}
 
 /* === Welcome Hint === */
 .map-hint {
@@ -982,7 +1007,13 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     -webkit-overflow-scrolling: touch;
   }
 
-  .ranking-item { min-height: 44px; }
+  .ranking-item {
+    height: auto;
+    max-height: none;
+    flex-shrink: 0;
+    padding: 12px;
+    overflow: visible;
+  }
 
   .rpg-dialog {
     left: 8px;
