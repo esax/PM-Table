@@ -20,8 +20,8 @@ window.PM_I18N = {
     filterBtn: "絞り込み", filterDone: "閉じる", hideClosed: "閉店を隠す",
     noCompanions: "会食・食事", areaApprox: "（エリア代表座標）", moreVisits: "ほか",
     dateFmt: (ym) => ym,
-    cuisineWord: "ジャンル",
-    cuisines: { japanese: "日本料理・和食", sushi: "寿司", meat: "焼肉・ステーキ・鉄板焼", chinese: "中国料理", french: "フランス料理", italian: "イタリア料理", western: "洋食・レストラン", noodles: "麺類・そば・ラーメン", cafe: "カフェ・バー", other: "その他" }
+    cuisineWord: "", // cuisine pills show the name only (no 「ジャンル：」 prefix)
+    cuisines: { japanese: "日本料理・和食", sushi: "寿司", meat: "焼肉・ステーキ・鉄板焼", chinese: "中華料理", french: "フランス料理", italian: "イタリア料理", western: "洋食・レストラン", noodles: "麺類・そば・ラーメン", cafe: "カフェ・バー", other: "その他" }
   },
   "zh-Hant": {
     title: "首相的餐桌",
