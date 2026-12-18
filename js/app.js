@@ -310,7 +310,25 @@
       slots += '<span class="price-slot ' + (i <= level ? "is-on" : "is-off") + '" aria-hidden="true">$</span>';
     }
     const tip = label ? ' title="' + esc(label) + '"' : "";
-    return '<span class="price-meter" data-level="' + level + '" role="img"' + tip + ' aria-label="' + esc(label || "$".repeat(level)) + '">' + slots + "</span>";
+    const spoken = "Price: " + (label || "$".repeat(level));
+    return '<span class="price-meter" data-level="' + level + '" role="img"' + tip + ' aria-label="' + esc(spoken) + '">' +
+      '<span class="price-label">Price:</span>' +
+      '<span class="price-slots">' + slots + "</span></span>";
+  }
+
+  function tabelogHtml(r) {
+    const L10N = t();
+    const hasRating = r.tabelog_rating != null;
+    const hasUrl = !!r.tabelog_url;
+    if (!hasRating && !hasUrl) return "";
+    const name = esc(L10N.tabelogScore);
+    const score = hasRating ? Number(r.tabelog_rating).toFixed(2) : "";
+    if (hasUrl) {
+      const linkIco = '<span class="tabelog-link-ico" aria-hidden="true">🔗</span>';
+      const body = hasRating ? "★ " + name + " " + score + " " + linkIco : name + " " + linkIco;
+      return '<a class="rpg-btn btn-tabelog" href="' + esc(r.tabelog_url) + '" target="_blank" rel="noopener noreferrer">' + body + "</a>";
+    }
+    return '<span class="meta-badge meta-rating">★ ' + name + " " + score + "</span>";
   }
 
   function cardHtml(r) {
@@ -327,8 +345,7 @@
           '<span class="meta-badge">' + cuisineDot(r.category, "badge") + " " + esc(L10N.cuisineWord) + "：" + esc(genre) + "</span>" +
           priceMeterHtml(r) +
         "</div>" +
-        (r.tabelog_rating != null ? '<span class="meta-badge meta-rating">★ ' + esc(L10N.tabelogScore) + " " + r.tabelog_rating.toFixed(2) + "</span>" : "") +
-        (r.tabelog_url ? '<a class="rpg-btn btn-tabelog" href="' + esc(r.tabelog_url) + '" target="_blank" rel="noopener noreferrer">' + esc(L10N.tabelogBtn) + "</a>" : "") +
+        tabelogHtml(r) +
       "</div>" +
       '<div class="dialog-address">' + esc(r.area || "") + (r.address && r.address !== r.area ? " · " + esc(r.address) : "") + (r.geo_precision === "area" ? " " + esc(L10N.areaApprox) : "") + "</div>" +
       '<div class="dialog-section-label">' + esc(L10N.partyLabel) + "</div>" +
