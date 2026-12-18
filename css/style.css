@@ -221,7 +221,7 @@ html, body {
   flex-wrap: wrap;
 }
 
-.rpg-select, .rpg-input {
+.rpg-select {
   background: var(--bg-panel-deep);
   color: var(--text-main);
   border: 2px solid var(--border-ivory);
@@ -230,9 +230,6 @@ html, body {
   font-family: var(--font-pixel);
   font-size: 13px;
 }
-
-.rpg-input { width: 195px; }
-.rpg-input::placeholder { color: #7e89b3; }
 
 /* === Map Stage === */
 .map-stage {
@@ -423,6 +420,55 @@ html, body {
 }
 
 .btn-tabelog.hidden { display: none; }
+
+/* Cuisine pill and the 4-slot Tabelog budget meter share one row. */
+.meta-cuisine-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+
+.meta-cuisine-row > .meta-badge {
+  min-width: 0;
+}
+
+.meta-cuisine-row:has(.price-meter) > .meta-badge {
+  max-width: calc(100% - 76px);
+}
+
+.price-meter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  margin-left: auto;
+  gap: 2px;
+  max-width: 100%;
+  font-family: var(--font-num);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  -webkit-font-smoothing: none;
+}
+
+.price-slot.is-on {
+  color: #ffd84a;
+  text-shadow: 1px 1px 0 #1a0c06;
+}
+
+.price-meter[data-level="4"] .price-slot.is-on {
+  color: #ffd84a;
+  text-shadow: 1px 1px 0 #1a0c06, 0 0 5px rgba(245, 196, 56, 0.9);
+}
+
+.price-slot.is-off {
+  color: rgba(214, 204, 180, 0.5);
+}
 
 .dialog-address {
   padding: 2px 12px 8px;
@@ -632,7 +678,6 @@ html, body {
 
 @media (max-width: 720px) {
   .hud-brand h1 { font-size: 17px; }
-  .rpg-input { width: 140px; }
   .rpg-dialog { right: 8px; bottom: 8px; width: calc(100vw - 16px); max-height: 62vh; }
   .pm-portrait { width: 48px; height: 48px; }
 }
@@ -933,12 +978,11 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     align-items: stretch;
   }
   .extra-filters .rpg-select,
-  .extra-filters .rpg-input,
   .extra-filters .rpg-btn {
     width: 100%;
     justify-content: center;
   }
-  .rpg-input, .rpg-select { font-size: 16px; }
+  .rpg-select { font-size: 16px; }
 
   .cuisine-chips { width: 100%; margin-top: 0; }
   .cuisine-chip { min-height: 36px; }
@@ -1042,6 +1086,9 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     max-height: none;
     overflow: visible;
   }
+
+  .price-meter { font-size: 11px; gap: 1px; }
+  .meta-cuisine-row:has(.price-meter) > .meta-badge { max-width: calc(100% - 62px); }
 
   .leaflet-bottom {
     margin-bottom: env(safe-area-inset-bottom);
