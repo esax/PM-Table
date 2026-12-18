@@ -336,6 +336,7 @@
     const L10N = t();
     const name = r.hotel ? r.name + "（" + r.hotel + "）" : r.name;
     const genre = L10N.cuisines[r.category] || r.genre_ja || "";
+    const cuisinePrefix = L10N.cuisineWord ? esc(L10N.cuisineWord) + "：" : "";
     return '<div class="rpg-card" data-card-id="' + r.id + '">' +
       '<div class="card-head">' +
         '<div class="card-title"><span class="dialog-cursor">▶</span><span class="card-name">' + esc(name) + "</span>" + (r.closed ? '<span class="badge-closed">' + esc(L10N.closed) + "</span>" : "") + "</div>" +
@@ -343,7 +344,7 @@
       "</div>" +
       '<div class="dialog-meta-bar">' +
         '<div class="meta-cuisine-row">' +
-          '<span class="meta-badge">' + cuisineDot(r.category, "badge") + " " + esc(L10N.cuisineWord) + "：" + esc(genre) + "</span>" +
+          '<span class="meta-badge">' + cuisineDot(r.category, "badge") + " " + cuisinePrefix + esc(genre) + "</span>" +
           priceMeterHtml(r) +
         "</div>" +
         tabelogHtml(r) +
