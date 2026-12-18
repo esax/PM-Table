@@ -414,22 +414,46 @@ html, body {
   margin-left: 0;
   background: #8c3f08;
   border: 2px solid #ffbd59;
-  color: #fff8e6;
+  color: #fff3cc;
   font-size: 13px;
   padding: 4px 12px;
   cursor: pointer;
   letter-spacing: 0.02em;
 }
 
-.rpg-btn.btn-tabelog:hover {
+/* Leaflet's `.leaflet-container a` (color #0078A8) beats a single class.
+   Match the container plus the button class so the label stays cream. */
+.leaflet-container a.popup-tabelog-btn,
+.leaflet-container a.popup-tabelog-btn:link,
+.leaflet-container a.popup-tabelog-btn:visited,
+a.rpg-btn.popup-tabelog-btn,
+a.rpg-btn.popup-tabelog-btn:link,
+a.rpg-btn.popup-tabelog-btn:visited {
+  color: #fff3cc;
+  text-decoration: none;
+}
+
+.rpg-btn.btn-tabelog:hover,
+.leaflet-container a.popup-tabelog-btn:hover {
   background: #b86a14;
   border-color: #ffe7a3;
   color: #fffdf6;
 }
 
-.rpg-btn.btn-tabelog:active {
+.rpg-btn.btn-tabelog:active,
+.leaflet-container a.popup-tabelog-btn:active {
   background: #6e3208;
   border-color: #ffbd59;
+  color: #fff3cc;
+}
+
+.leaflet-container a.popup-tabelog-btn .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:link .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:visited .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:hover .tabelog-star,
+.leaflet-container a.popup-tabelog-btn:active .tabelog-star,
+a.rpg-btn.popup-tabelog-btn .tabelog-star {
+  color: #ffd866;
 }
 
 .btn-tabelog.hidden { display: none; }

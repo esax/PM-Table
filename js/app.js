@@ -325,8 +325,9 @@
     const score = hasRating ? Number(r.tabelog_rating).toFixed(2) : "";
     if (hasUrl) {
       const linkIco = '<span class="tabelog-link-ico" aria-hidden="true">🔗</span>';
-      const body = hasRating ? "★ " + name + " " + score + " " + linkIco : name + " " + linkIco;
-      return '<a class="rpg-btn btn-tabelog" href="' + esc(r.tabelog_url) + '" target="_blank" rel="noopener noreferrer">' + body + "</a>";
+      const star = hasRating ? '<span class="tabelog-star" aria-hidden="true">★</span> ' : "";
+      const body = star + name + (hasRating ? " " + score + " " : " ") + linkIco;
+      return '<a class="rpg-btn btn-tabelog popup-tabelog-btn" href="' + esc(r.tabelog_url) + '" target="_blank" rel="noopener noreferrer">' + body + "</a>";
     }
     return '<span class="meta-badge meta-rating">★ ' + name + " " + score + "</span>";
   }
