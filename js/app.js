@@ -31,6 +31,11 @@
   };
 
   let map, clusterGroup;
+
+  function attributionText(L10N) {
+    const credit = (L10N && L10N.mapCredit) || "首相動静2012-2026";
+    return '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ' + credit;
+  }
   const markerById = new Map();
   const mobileQuery = window.matchMedia("(max-width: 768px)");
   let layoutMobile = mobileQuery.matches;
@@ -218,7 +223,7 @@
   function initMap() {
     map = L.map("map", { center: [35.6762, 139.745], zoom: 13 });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Data: 官邸ログ',
+      attribution: attributionText(t()),
       maxZoom: 19
     }).addTo(map);
     clusterGroup = L.markerClusterGroup({
@@ -363,6 +368,16 @@
     document.documentElement.lang = state.lang;
     document.getElementById("ui-title").textContent = L10N.title;
     document.getElementById("ui-subtitle").textContent = L10N.subtitle;
+    const splashTitle = document.getElementById("splash-title");
+    if (splashTitle) {
+      splashTitle.textContent = L10N.splashTitle || L10N.title;
+      splashTitle.classList.toggle("is-latin", state.lang === "en");
+    }
+    document.querySelectorAll(".splash-lang-btn").forEach((b) => {
+      const on = b.dataset.lang === state.lang;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     document.getElementById("ui-stat-spots").textContent = L10N.statSpots;
     document.getElementById("ui-stat-visits").textContent = L10N.statVisits;
     document.getElementById("search-input").placeholder = L10N.searchPlaceholder;
@@ -629,7 +644,22 @@
     }
   }
 
+  window.addEventListener("pm-set-lang", (e) => {
+    const lang = e.detail && e.detail.lang;
+    if (!lang || !window.PM_I18N[lang] || lang === state.lang) return;
+    state.lang = lang;
+    applyStaticText();
+  });
+
+  window.addEventListener("pm-splash-dismiss", () => {
+    if (!map) return;
+    map.invalidateSize();
+    setTimeout(() => { if (map) map.invalidateSize(); }, 80);
+    setTimeout(() => { if (map) map.invalidateSize(); }, 620);
+  });
+
   async function boot() {
+    if (window.PM_SPLASH_LANG && window.PM_I18N[window.PM_SPLASH_LANG]) state.lang = window.PM_SPLASH_LANG;
     initMap();
     bindEvents();
     syncChrome();
