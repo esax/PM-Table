@@ -26,12 +26,189 @@
 
   const state = {
     lang: "ja", pmFilter: "all", cuisineFilter: "all", search: "",
-    allStarOnly: false, favOnly: false, selectedId: null,
+    allStarOnly: false, favOnly: false, hideClosed: false, selectedId: null,
     data: [], filtered: [], favs: loadFavs(), byId: new Map()
   };
 
   let map, clusterGroup;
   const markerById = new Map();
+  const mobileQuery = window.matchMedia("(max-width: 768px)");
+  let layoutMobile = mobileQuery.matches;
+  let mapResizeTimer = 0;
+  let legendStateBeforeMobile = null;
+
+  function setLegendCollapsed(collapsed) {
+    const legend = document.getElementById("map-legend");
+    legend.classList.toggle("collapsed", collapsed);
+    const caret = document.getElementById("legend-caret");
+    if (caret) caret.textContent = collapsed ? "▸" : "▾";
+  }
+
+  function isMobile() { return mobileQuery.matches; }
+
+  function refreshMapSize() {
+    if (!map) return;
+    map.invalidateSize({ animate: false });
+  }
+
+  function scheduleMapSize() {
+    clearTimeout(mapResizeTimer);
+    mapResizeTimer = setTimeout(refreshMapSize, 50);
+  }
+
+  function popupOptions() {
+    const mobile = isMobile();
+    const vw = window.innerWidth || 390;
+    const maxW = mobile ? Math.min(300, Math.max(180, vw - 32)) : 360;
+    const minW = mobile ? Math.min(maxW, Math.max(180, vw - 48)) : 290;
+    return {
+      className: "rpg-popup",
+      maxWidth: maxW,
+      minWidth: minW,
+      maxHeight: mobile ? Math.max(180, Math.round((window.innerHeight || 700) * 0.52)) : 470,
+      closeButton: false,
+      autoPanPaddingTopLeft: mobile ? [8, 12] : [16, 16],
+      autoPanPaddingBottomRight: mobile ? [8, 28] : [16, 16]
+    };
+  }
+
+  function activeFilterCount() {
+    let n = 0;
+    if (state.pmFilter !== "all") n++;
+    if (state.cuisineFilter !== "all") n++;
+    if (state.search.trim()) n++;
+    if (state.allStarOnly) n++;
+    if (state.favOnly) n++;
+    if (state.hideClosed) n++;
+    return n;
+  }
+
+  function updateFilterBadge() {
+    const n = activeFilterCount();
+    const badge = document.getElementById("filter-badge");
+    const btn = document.getElementById("btn-filters");
+    if (!badge || !btn) return;
+    const L10N = t();
+    badge.textContent = n ? String(n) : "";
+    badge.hidden = n === 0;
+    btn.classList.toggle("has-filters", n > 0);
+    btn.setAttribute("aria-label", n ? L10N.filterBtn + " (" + n + ")" : L10N.filterBtn);
+  }
+
+  function setFiltersOpen(open) {
+    const panel = document.getElementById("filter-panel");
+    const backdrop = document.getElementById("filter-backdrop");
+    const btn = document.getElementById("btn-filters");
+    if (!isMobile()) open = false;
+    document.body.classList.toggle("filters-open", open);
+    panel.classList.toggle("is-open", open);
+    backdrop.classList.toggle("is-open", open);
+    backdrop.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.classList.toggle("active", open);
+    panel.inert = isMobile() && !open;
+    if (isMobile()) panel.setAttribute("aria-hidden", open ? "false" : "true");
+    else panel.removeAttribute("aria-hidden");
+    if (open) {
+      document.getElementById("ranking-drawer").classList.add("hidden");
+      document.getElementById("fav-drawer").classList.add("hidden");
+    }
+    scheduleMapSize();
+    setTimeout(refreshMapSize, 280);
+  }
+
+  function syncChrome() {
+    const mobile = isMobile();
+    const stats = document.getElementById("hud-stats");
+    const panel = document.getElementById("filter-panel");
+    const legend = document.getElementById("map-legend");
+    const slot = document.getElementById("filter-legend-slot");
+    const stage = document.querySelector(".map-stage");
+    const hint = document.getElementById("map-hint");
+    const brand = document.querySelector(".hud-brand");
+    const bar = panel.querySelector(".filter-sheet-bar");
+    if (mobile) {
+      if (stats.parentElement !== panel) panel.insertBefore(stats, bar.nextSibling);
+      if (legend.parentElement !== slot) {
+        if (legendStateBeforeMobile === null) {
+          legendStateBeforeMobile = legend.classList.contains("collapsed");
+          setLegendCollapsed(true);
+        }
+        slot.appendChild(legend);
+      }
+    } else {
+      const top = document.querySelector(".hud-top-row");
+      if (stats.parentElement !== top) brand.insertAdjacentElement("afterend", stats);
+      if (legend.parentElement !== stage) stage.insertBefore(legend, hint);
+      if (legendStateBeforeMobile !== null) {
+        setLegendCollapsed(legendStateBeforeMobile);
+        legendStateBeforeMobile = null;
+      }
+      if (document.body.classList.contains("filters-open")) {
+        document.body.classList.remove("filters-open");
+        panel.classList.remove("is-open");
+        const backdrop = document.getElementById("filter-backdrop");
+        backdrop.classList.remove("is-open");
+        backdrop.hidden = true;
+        const btn = document.getElementById("btn-filters");
+        btn.setAttribute("aria-expanded", "false");
+        btn.classList.remove("active");
+      }
+    }
+    const open = panel.classList.contains("is-open");
+    panel.inert = mobile && !open;
+    if (mobile) panel.setAttribute("aria-hidden", open ? "false" : "true");
+    else panel.removeAttribute("aria-hidden");
+  }
+
+  function refreshPopupOptions() {
+    const opts = popupOptions();
+    markerById.forEach((marker) => {
+      const popup = marker.getPopup();
+      if (popup) Object.assign(popup.options, opts);
+    });
+  }
+
+  function onLayoutChange() {
+    const mobile = isMobile();
+    if (!mobile && state.hideClosed) {
+      state.hideClosed = false;
+      const hideBtn = document.getElementById("btn-hide-closed");
+      hideBtn.classList.remove("active");
+      hideBtn.setAttribute("aria-pressed", "false");
+    }
+    syncChrome();
+    if (state.data.length && mobile !== layoutMobile) updateMarkers();
+    else {
+      if (state.data.length) refreshPopupOptions();
+      scheduleMapSize();
+    }
+    layoutMobile = mobile;
+  }
+
+  function enableTouchScroll(scroller) {
+    if (!scroller || scroller.dataset.touchScroll) return;
+    scroller.dataset.touchScroll = "1";
+    let lastY = 0;
+    let tracking = false;
+    scroller.addEventListener("touchstart", (e) => {
+      tracking = e.touches.length === 1;
+      if (tracking) lastY = e.touches[0].clientY;
+    }, { passive: true });
+    scroller.addEventListener("touchmove", (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const dy = lastY - y;
+      lastY = y;
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      if (max <= 1) return;
+      scroller.scrollTop = Math.max(0, Math.min(max, scroller.scrollTop + dy));
+      e.preventDefault();
+      e.stopPropagation();
+    }, { passive: false });
+    scroller.addEventListener("touchend", () => { tracking = false; }, { passive: true });
+    scroller.addEventListener("touchcancel", () => { tracking = false; }, { passive: true });
+  }
 
   const t = () => window.PM_I18N[state.lang] || window.PM_I18N.ja;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -108,6 +285,9 @@
     const close = el.querySelector(".card-close");
     if (close) close.onclick = () => map.closePopup();
     L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+    const scroller = el.querySelector(".leaflet-popup-content");
+    enableTouchScroll(scroller);
   }
 
   function openSpot(r, opts) {
@@ -172,6 +352,8 @@
   function updateFavButtons() {
     const n = [...state.favs].filter((id) => state.byId.has(id)).length;
     document.getElementById("fav-count").textContent = n;
+    const mobileCount = document.getElementById("fav-count-mobile");
+    if (mobileCount) mobileCount.textContent = n;
     document.getElementById("btn-fav-only").classList.toggle("active", state.favOnly);
   }
 
@@ -190,6 +372,15 @@
     document.getElementById("ui-fav-title").textContent = L10N.favTitle;
     document.getElementById("ui-fav-only").textContent = L10N.favOnly;
     document.getElementById("ui-hint-text").textContent = L10N.hintText;
+    document.getElementById("ui-filter-btn").textContent = L10N.filterBtn;
+    document.getElementById("ui-filter-heading").textContent = L10N.filterBtn;
+    document.getElementById("ui-filter-done").textContent = L10N.filterDone;
+    document.getElementById("btn-filter-done").setAttribute("aria-label", L10N.filterDone);
+    document.getElementById("ui-hide-closed").textContent = L10N.hideClosed;
+    document.getElementById("btn-hide-closed").classList.toggle("active", state.hideClosed);
+    document.getElementById("btn-hide-closed").setAttribute("aria-pressed", state.hideClosed ? "true" : "false");
+    document.getElementById("btn-fav-mobile").setAttribute("aria-label", L10N.favBtn);
+    document.getElementById("btn-ranking-mobile").setAttribute("aria-label", L10N.rankingBtn);
     document.getElementById("ui-legend-title").textContent = L10N.legendTitle;
     document.querySelectorAll("#legend-body .rpg-pin").forEach((pin) => {
       Array.from(pin.childNodes).forEach((n) => {
@@ -217,6 +408,7 @@
     renderCuisineSelect(); renderCuisineChips();
     refreshOpenCards();
     renderLists();
+    updateFilterBadge();
   }
 
   function renderPmFilters() {
@@ -279,6 +471,7 @@
       if (r.lat == null || r.lng == null) return false;
       if (state.pmFilter !== "all" && !(r.pm_counts[state.pmFilter] > 0)) return false;
       if (state.cuisineFilter !== "all" && r.category !== state.cuisineFilter) return false;
+      if (state.hideClosed && r.closed) return false;
       if (state.allStarOnly && Object.keys(r.pm_counts).length < 3) return false;
       if (state.favOnly && !state.favs.has(r.id)) return false;
       if (q) {
@@ -306,7 +499,7 @@
         icon: L.divIcon({ html: iconHtml, className: "", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] }),
         title: r.name
       });
-      marker.bindPopup(() => cardHtml(r), { className: "rpg-popup", maxWidth: 360, minWidth: 290, maxHeight: 470, closeButton: false, autoPanPadding: [16, 16] });
+      marker.bindPopup(() => cardHtml(r), popupOptions());
       marker.on("click", () => {
         state.selectedId = r.id;
         document.getElementById("map-hint").classList.add("hidden");
@@ -320,6 +513,7 @@
     document.getElementById("stat-visits").textContent = totalVisits;
     renderLists();
     updateFavButtons();
+    updateFilterBadge();
   }
 
   function listItemHtml(r, i, withUnstar) {
@@ -343,14 +537,38 @@
         const r = state.byId.get(el.dataset.id);
         if (!r) return;
         if (!markerById.has(r.id)) { // hidden by current filters -> relax filters
-          state.pmFilter = "all"; state.cuisineFilter = "all"; state.search = ""; state.allStarOnly = false; renderCuisineChips();
+          state.pmFilter = "all"; state.cuisineFilter = "all"; state.search = ""; state.allStarOnly = false; state.hideClosed = false;
           document.getElementById("search-input").value = "";
           document.getElementById("btn-allstar").classList.remove("active");
+          document.getElementById("btn-hide-closed").classList.remove("active");
+          document.getElementById("btn-hide-closed").setAttribute("aria-pressed", "false");
           renderPmFilters(); renderCuisineSelect(); renderCuisineChips(); updateMarkers();
         }
         openSpot(r);
+        if (isMobile()) {
+          document.getElementById("ranking-drawer").classList.add("hidden");
+          document.getElementById("fav-drawer").classList.add("hidden");
+          if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
+          scheduleMapSize();
+        }
       });
     });
+  }
+
+  function showDrawer(which) {
+    const ranking = document.getElementById("ranking-drawer");
+    const fav = document.getElementById("fav-drawer");
+    if (which === "ranking") {
+      fav.classList.add("hidden");
+      ranking.classList.toggle("hidden");
+    } else {
+      ranking.classList.add("hidden");
+      const opening = fav.classList.contains("hidden");
+      fav.classList.toggle("hidden");
+      if (opening) renderLists();
+    }
+    if (isMobile() && document.body.classList.contains("filters-open")) setFiltersOpen(false);
+    else scheduleMapSize();
   }
 
   function bindEvents() {
@@ -362,35 +580,66 @@
     document.getElementById("cuisine-select").addEventListener("change", (e) => { state.cuisineFilter = e.target.value; renderCuisineChips(); updateMarkers(); });
     document.getElementById("search-input").addEventListener("input", (e) => { state.search = e.target.value; updateMarkers(); });
     document.getElementById("btn-allstar").addEventListener("click", (e) => { state.allStarOnly = !state.allStarOnly; e.currentTarget.classList.toggle("active", state.allStarOnly); updateMarkers(); });
-    document.getElementById("btn-ranking").addEventListener("click", () => {
-      document.getElementById("fav-drawer").classList.add("hidden");
-      document.getElementById("ranking-drawer").classList.toggle("hidden");
+    document.getElementById("btn-hide-closed").addEventListener("click", (e) => {
+      state.hideClosed = !state.hideClosed;
+      e.currentTarget.classList.toggle("active", state.hideClosed);
+      e.currentTarget.setAttribute("aria-pressed", state.hideClosed ? "true" : "false");
+      updateMarkers();
     });
-    document.getElementById("close-ranking").addEventListener("click", () => document.getElementById("ranking-drawer").classList.add("hidden"));
-    document.getElementById("btn-fav").addEventListener("click", () => {
+    document.getElementById("btn-ranking").addEventListener("click", () => showDrawer("ranking"));
+    document.getElementById("btn-ranking-mobile").addEventListener("click", () => showDrawer("ranking"));
+    document.getElementById("close-ranking").addEventListener("click", () => {
       document.getElementById("ranking-drawer").classList.add("hidden");
-      document.getElementById("fav-drawer").classList.toggle("hidden");
-      renderLists();
+      scheduleMapSize();
+    });
+    document.getElementById("btn-fav").addEventListener("click", () => showDrawer("fav"));
+    document.getElementById("btn-fav-mobile").addEventListener("click", () => showDrawer("fav"));
+    document.getElementById("close-fav").addEventListener("click", () => {
+      document.getElementById("fav-drawer").classList.add("hidden");
+      scheduleMapSize();
+    });
+    document.getElementById("btn-fav-only").addEventListener("click", () => { state.favOnly = !state.favOnly; updateMarkers(); });
+    document.getElementById("btn-filters").addEventListener("click", () => {
+      setFiltersOpen(!document.body.classList.contains("filters-open"));
+    });
+    document.getElementById("btn-filter-done").addEventListener("click", () => setFiltersOpen(false));
+    document.getElementById("filter-backdrop").addEventListener("click", () => setFiltersOpen(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("filters-open")) setFiltersOpen(false);
     });
     document.getElementById("legend-toggle").addEventListener("click", () => {
       const box = document.getElementById("map-legend");
-      box.classList.toggle("collapsed");
-      document.getElementById("legend-caret").textContent = box.classList.contains("collapsed") ? "▸" : "▾";
+      setLegendCollapsed(!box.classList.contains("collapsed"));
     });
-    L.DomEvent.disableClickPropagation(document.getElementById("map-legend"));
-    L.DomEvent.disableScrollPropagation(document.getElementById("map-legend"));
-    document.getElementById("close-fav").addEventListener("click", () => document.getElementById("fav-drawer").classList.add("hidden"));
-    document.getElementById("btn-fav-only").addEventListener("click", () => { state.favOnly = !state.favOnly; updateMarkers(); });
+    const legend = document.getElementById("map-legend");
+    L.DomEvent.disableClickPropagation(legend);
+    L.DomEvent.disableScrollPropagation(legend);
+    ["ranking-drawer", "fav-drawer"].forEach((id) => {
+      const el = document.getElementById(id);
+      L.DomEvent.disableClickPropagation(el);
+      L.DomEvent.disableScrollPropagation(el);
+    });
+    window.addEventListener("resize", onLayoutChange);
+    window.addEventListener("orientationchange", onLayoutChange);
+    if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", onLayoutChange);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleMapSize);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => scheduleMapSize());
+      ro.observe(document.getElementById("map"));
+    }
   }
 
   async function boot() {
     initMap();
     bindEvents();
+    syncChrome();
     const res = await fetch("data/restaurants.json");
     state.data = await res.json();
     state.data.forEach((r) => state.byId.set(r.id, r));
     applyStaticText();
     updateMarkers();
+    scheduleMapSize();
+    setTimeout(refreshMapSize, 400);
   }
 
   boot().catch((err) => console.error("Boot error:", err));
