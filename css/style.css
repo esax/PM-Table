@@ -1351,6 +1351,46 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
   .splash-footer { gap: 10px; }
 }
 
+/* iPhone portrait: do not let #splash-bg-pc (1280×720) lay out at intrinsic size. */
+@media (max-width: 768px) and (orientation: portrait) {
+  .splash {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .splash-bg-pc { display: none; }
+  .splash-bg-mobile {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .splash-ui {
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .splash-title-block,
+  .splash-footer,
+  .splash-disclaimer {
+    width: 100%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .splash-footer { align-items: center; }
+}
+
 @media (max-height: 560px) {
   .splash-title { font-size: 28px; }
   .splash-plaque { margin-top: 6px; }
