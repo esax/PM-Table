@@ -1,0 +1,82 @@
+/* Modular i18n dictionary — add locales by copying one block; app.js never hardcodes UI text. */
+window.PM_I18N = {
+  ja: {
+    title: "総理の食卓",
+    subtitle: "歴代首相の会食マップ (2012.12–2026.12)",
+    statSpots: "店舗", statVisits: "回訪問",
+    allPms: "全員", allCuisines: "全ジャンル",
+    searchPlaceholder: "店名・エリア・同行者で検索...",
+    dotLabels: { chinese: "中華", japanese: "日餐・寿司", western: "洋食（フレンチ・イタリアン含む）", noodles: "麺類", meat: "焼肉・ステーキ", cafe: "カフェ", other: "その他" }, legendTitle: "凡例", legendNormal: "通常の店舗（中央の丸の色＝料理ジャンル）", legendClosed: "灰色の丸・破線の枠＝閉店した店舗", legendLegendary: "名店：10回以上訪問、または3名以上の首相が訪問", legendBadge: "右上の赤い数字＝訪問回数（3回以上）", legendCluster: "数字付きの四角＝複数店舗のまとまり（クリックで拡大）", legendClusterLg: "赤いまとまり＝15店舗以上", legendFav: "金色の枠＋★＝お気に入り",
+    rankingBtn: "名店リスト", rankingTitle: "📜 歴代首相の常連名店",
+    favBtn: "お気に入り", favTitle: "★ お気に入りの店",
+    favOnly: "★のみ表示", favEmpty: "まだお気に入りはありません。ポップアップ右上の ☆ を押して登録できます。",
+    starAdd: "お気に入りに追加", starRemove: "お気に入りから外す",
+    partyLabel: "▼ 訪問した首相", closed: "閉店",
+    tabelogBtn: "食べログ ↗", tabelogScore: "食べログ",
+    hintText: "地図上のアイコンをクリックすると、訪問した首相の32×32ピクセル肖像とハート数・会食記録が表示されます！",
+    noCompanions: "会食・食事", areaApprox: "（エリア代表座標）", moreVisits: "ほか",
+    dateFmt: (ym) => ym,
+    cuisineWord: "ジャンル",
+    cuisines: { japanese: "日本料理・和食", sushi: "寿司", meat: "焼肉・ステーキ・鉄板焼", chinese: "中国料理", french: "フランス料理", italian: "イタリア料理", western: "洋食・レストラン", noodles: "麺類・そば・ラーメン", cafe: "カフェ・バー", other: "その他" }
+  },
+  "zh-Hant": {
+    title: "首相的餐桌",
+    subtitle: "日本歷任首相會食地圖 (2012.12–2026.12)",
+    statSpots: "間餐廳", statVisits: "次造訪",
+    allPms: "全部首相", allCuisines: "全部料理",
+    searchPlaceholder: "搜尋店名、區域、同行人物...",
+    dotLabels: { chinese: "中華", japanese: "日餐・壽司", western: "西餐（含法式・義式）", noodles: "麵食", meat: "烤肉・牛排", cafe: "咖啡", other: "其他" }, legendTitle: "圖例", legendNormal: "一般餐廳（中央圓點顏色＝料理種類）", legendClosed: "灰色圓點・虛線框＝已歇業的餐廳", legendLegendary: "名店：造訪 10 次以上，或 3 位以上首相造訪", legendBadge: "右上紅色數字＝造訪次數（3 次以上）", legendCluster: "帶數字的方塊＝多間餐廳聚合（點擊放大）", legendClusterLg: "紅色聚合＝15 間以上", legendFav: "金色外框＋★＝已收藏",
+    rankingBtn: "常訪名店", rankingTitle: "📜 歷任首相常訪名店榜",
+    favBtn: "收藏", favTitle: "★ 收藏的餐廳",
+    favOnly: "只看收藏", favEmpty: "還沒有收藏。點擊彈窗右上角的 ☆ 即可收藏。",
+    starAdd: "加入收藏", starRemove: "取消收藏",
+    partyLabel: "▼ 造訪過的首相", closed: "已歇業",
+    tabelogBtn: "Tabelog ↗", tabelogScore: "Tabelog",
+    hintText: "點擊地圖上的圖示，即可查看造訪首相的 32×32 像素頭像、愛心次數、評分與 Tabelog 連結！",
+    noCompanions: "會食／用餐", areaApprox: "（區域代表座標）", moreVisits: "另有",
+    dateFmt: (ym) => ym,
+    cuisineWord: "菜系",
+    cuisines: { japanese: "日本料理・和食", sushi: "壽司", meat: "燒肉・牛排・鐵板燒", chinese: "中華料理", french: "法式料理", italian: "義式料理", western: "洋食・西餐", noodles: "麵食・蕎麥・拉麵", cafe: "咖啡廳・酒吧", other: "其他" }
+  },
+  "zh-Hans": {
+    title: "首相的餐桌",
+    subtitle: "日本历任首相会食地图 (2012.12–2026.12)",
+    statSpots: "家餐馆", statVisits: "次访问",
+    allPms: "全部首相", allCuisines: "全部菜系",
+    searchPlaceholder: "搜索店名、区域、同行人物...",
+    dotLabels: { chinese: "中华", japanese: "日餐·寿司", western: "西餐（含法餐·意餐）", noodles: "面类", meat: "烤肉牛排", cafe: "咖啡", other: "其他" }, legendTitle: "图例", legendNormal: "普通餐馆（中央圆点颜色＝菜系）", legendClosed: "灰色圆点·虚线框＝已闭店的餐馆", legendLegendary: "名店：访问 10 次以上，或 3 位以上首相访问", legendBadge: "右上红色数字＝访问次数（3 次以上）", legendCluster: "带数字的方块＝多家餐馆聚合（点击放大）", legendClusterLg: "红色聚合＝15 家以上", legendFav: "金色外框＋★＝已收藏",
+    rankingBtn: "常访名店", rankingTitle: "📜 历任首相常访名店榜",
+    favBtn: "收藏", favTitle: "★ 收藏的餐馆",
+    favOnly: "只看收藏", favEmpty: "还没有收藏。点击弹窗右上角的 ☆ 即可收藏。",
+    starAdd: "加入收藏", starRemove: "取消收藏",
+    partyLabel: "▼ 访问过的首相", closed: "已闭店",
+    tabelogBtn: "Tabelog ↗", tabelogScore: "Tabelog",
+    hintText: "点击地图上的图标，即可查看访问首相的 32×32 像素头像、爱心次数、评分与 Tabelog 链接！",
+    noCompanions: "会食/用餐", areaApprox: "（区域代表坐标）", moreVisits: "另有",
+    dateFmt: (ym) => ym,
+    cuisineWord: "菜系",
+    cuisines: { japanese: "日本料理·和食", sushi: "寿司", meat: "烧肉·牛排·铁板烧", chinese: "中华料理", french: "法餐", italian: "意餐", western: "洋食·西餐", noodles: "面食·荞麦·拉面", cafe: "咖啡厅·酒吧", other: "其他" }
+  },
+  en: {
+    title: "Prime Minister's Table",
+    subtitle: "Japanese PM Dining Quest Map (2012.12–2026.12)",
+    statSpots: "Spots", statVisits: "Visits",
+    allPms: "All PMs", allCuisines: "All Cuisines",
+    searchPlaceholder: "Search restaurant, area, guests...",
+    dotLabels: { chinese: "Chinese", japanese: "Japanese / Sushi", western: "Western (French, Italian)", noodles: "Noodles", meat: "Yakiniku / Steak", cafe: "Cafe", other: "Other" }, legendTitle: "Legend", legendNormal: "Regular restaurant (dot color = cuisine)", legendClosed: "Gray dot with dashed border = closed", legendLegendary: "Famous spot: 10+ visits, or visited by 3+ PMs", legendBadge: "Red number top-right = visit count (3+)", legendCluster: "Numbered square = cluster of restaurants (click to zoom)", legendClusterLg: "Red cluster = 15+ restaurants", legendFav: "Gold outline + ★ = starred",
+    rankingBtn: "Top Spots", rankingTitle: "📜 Legendary PM Haunts",
+    favBtn: "Favorites", favTitle: "★ Starred Restaurants",
+    favOnly: "Starred only", favEmpty: "No starred restaurants yet. Tap the ☆ in a popup's top-right corner.",
+    starAdd: "Add to favorites", starRemove: "Remove from favorites",
+    partyLabel: "▼ Visited by", closed: "Closed",
+    tabelogBtn: "Tabelog ↗", tabelogScore: "Tabelog",
+    hintText: "Click any pin to reveal 32×32 pixel portraits, heart visit counts, ratings & Tabelog links!",
+    noCompanions: "Dining / Meeting", areaApprox: "(Area center)", moreVisits: "more",
+    dateFmt: (ym) => ym,
+    cuisineWord: "Cuisine",
+    cuisines: { japanese: "Japanese", sushi: "Sushi", meat: "Yakiniku / Steak", chinese: "Chinese", french: "French", italian: "Italian", western: "Western", noodles: "Noodles", cafe: "Cafe / Bar", other: "Other" }
+  }
+};
+
+/* PM names are always shown in uppercase Romaji, in every language. */
+window.PM_ROMAJI = { abe: "SHINZO ABE", suga: "YOSHIHIDE SUGA", kishida: "FUMIO KISHIDA", ishiba: "SHIGERU ISHIBA", takaichi: "SANAE TAKAICHI" };
