@@ -58,12 +58,16 @@
   }
 
   const state = {
-    lang: "ja", pmFilter: "all", cuisineFilter: "all", prefectureFilter: "all",
+    lang: "ja", pmFilters: new Set(), cuisineFilter: "all", prefectureFilter: "all",
     allStarOnly: false, favOnly: false, hideClosed: false, selectedId: null,
+    searchQuery: "", statusPm: "kishida", onThisDayIndex: 0,
     data: [], filtered: [], favs: loadFavs(), byId: new Map()
   };
 
   let map, clusterGroup;
+  let searchTimer = 0;
+  let searchComposing = false;
+  let toastTimer = 0;
 
   function attributionText(L10N) {
     const credit = (L10N && L10N.mapCredit) || "首相動静2012-2026";
@@ -110,14 +114,61 @@
     };
   }
 
+  function todayMmDd() {
+    const d = new Date();
+    return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function visitMmDd(date) {
+    const s = String(date || "");
+    const full = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (full) return full[2] + "-" + full[3];
+    const tail = s.match(/(\d{2})-(\d{2})$/);
+    if (tail && s.length >= 10) return tail[1] + "-" + tail[2];
+    return "";
+  }
+
+  function visitIsToday(date) {
+    return visitMmDd(date) === todayMmDd();
+  }
+
+  function selectedVisitCount(r) {
+    if (!state.pmFilters.size) return r.total_visits || 0;
+    let n = 0;
+    state.pmFilters.forEach((pm) => { n += r.pm_counts[pm] || 0; });
+    return n;
+  }
+
+  function restaurantMatchesPmFilters(r) {
+    if (!state.pmFilters.size) return true;
+    for (const pm of state.pmFilters) {
+      if ((r.pm_counts[pm] || 0) > 0) return true;
+    }
+    return false;
+  }
+
+  function buildSearchKey(r) {
+    const cuisineBits = [];
+    Object.keys(window.PM_I18N || {}).forEach((lang) => {
+      const pack = window.PM_I18N[lang];
+      if (pack && pack.cuisines && r.category && pack.cuisines[r.category]) cuisineBits.push(pack.cuisines[r.category]);
+    });
+    return [r.name, r.hotel, r.area, r.address, r.category, r.genre_ja, r.tabelog_name, r.prefecture]
+      .concat(cuisineBits)
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+  }
+
   function activeFilterCount() {
     let n = 0;
-    if (state.pmFilter !== "all") n++;
+    if (state.pmFilters.size) n++;
     if (state.cuisineFilter !== "all") n++;
     if (state.prefectureFilter !== "all") n++;
     if (state.allStarOnly) n++;
     if (state.favOnly) n++;
     if (state.hideClosed) n++;
+    if (state.searchQuery) n++;
     return n;
   }
 
@@ -131,6 +182,13 @@
     badge.hidden = n === 0;
     btn.classList.toggle("has-filters", n > 0);
     btn.setAttribute("aria-label", n ? L10N.filterBtn + " (" + n + ")" : L10N.filterBtn);
+  }
+
+  function hideDrawers() {
+    ["ranking-drawer", "fav-drawer", "status-drawer"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    });
   }
 
   function setFiltersOpen(open) {
@@ -147,10 +205,7 @@
     panel.inert = isMobile() && !open;
     if (isMobile()) panel.setAttribute("aria-hidden", open ? "false" : "true");
     else panel.removeAttribute("aria-hidden");
-    if (open) {
-      document.getElementById("ranking-drawer").classList.add("hidden");
-      document.getElementById("fav-drawer").classList.add("hidden");
-    }
+    if (open) hideDrawers();
     scheduleMapSize();
     setTimeout(refreshMapSize, 280);
   }
@@ -278,6 +333,15 @@
     return '<button type="button" class="star-btn' + (on ? " on" : "") + '" data-star-id="' + r.id + '" aria-pressed="' + on + '" title="' + esc(on ? L10N.starRemove : L10N.starAdd) + '" aria-label="' + esc(on ? L10N.starRemove : L10N.starAdd) + '">' + (on ? "★" : "☆") + "</button>";
   }
 
+  function shownVisitDates(vs) {
+    if (vs.length <= 6) return vs;
+    const today = [];
+    const rest = [];
+    vs.forEach((v) => { (visitIsToday(v.date) ? today : rest).push(v); });
+    const picked = today.concat(rest).slice(0, 6);
+    return vs.filter((v) => picked.indexOf(v) !== -1);
+  }
+
   function visitorsHtml(r) {
     const L10N = t();
     const pms = PM_ORDER.filter((pm) => (r.pm_counts[pm] || 0) > 0)
@@ -285,8 +349,11 @@
     return '<div class="visitor-list">' + pms.map((pm) => {
       const cnt = r.pm_counts[pm];
       const vs = r.visits.filter((v) => v.pm === pm);
-      const shown = vs.slice(0, 6);
-      const dates = shown.map((v) => '<span class="vdate" title="' + esc(v.companions || L10N.noCompanions) + '">' + esc(L10N.dateFmt(v.date)) + "</span>").join("");
+      const shown = shownVisitDates(vs);
+      const dates = shown.map((v) => {
+        const today = visitIsToday(v.date);
+        return '<span class="vdate' + (today ? " vdate-today" : "") + '" title="' + esc(v.companions || L10N.noCompanions) + '">' + esc(L10N.dateFmt(v.date)) + "</span>";
+      }).join("");
       const more = vs.length > shown.length ? '<span class="vdate vmore">+' + (vs.length - shown.length) + "</span>" : "";
       return '<div class="visitor-row">' +
         portrait(pm) +
@@ -360,17 +427,43 @@
     if (!el) return;
     const close = el.querySelector(".card-close");
     if (close) close.onclick = () => map.closePopup();
+    el.querySelectorAll(".star-btn, .card-fav").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = btn.getAttribute("data-star-id");
+        if (id) toggleFav(id);
+      };
+    });
     L.DomEvent.disableClickPropagation(el);
     L.DomEvent.disableScrollPropagation(el);
     const scroller = el.querySelector(".leaflet-popup-content");
     enableTouchScroll(scroller);
   }
 
+  function resetDiscoveryFilters() {
+    state.pmFilters.clear();
+    state.cuisineFilter = "all";
+    state.prefectureFilter = "all";
+    state.allStarOnly = false;
+    state.hideClosed = false;
+    state.searchQuery = "";
+    const search = document.getElementById("search-input");
+    if (search) search.value = "";
+    document.getElementById("btn-allstar").classList.remove("active");
+    document.getElementById("btn-hide-closed").classList.remove("active");
+    document.getElementById("btn-hide-closed").setAttribute("aria-pressed", "false");
+    renderPmFilters();
+    renderCuisineSelect();
+    renderCuisineChips();
+    renderPrefectureSelect();
+    updateMarkers();
+  }
+
   function openSpot(r, opts) {
     opts = opts || {};
     state.selectedId = r.id;
     document.getElementById("map-hint").classList.add("hidden");
-    const marker = markerById.get(r.id);
     const tryOpen = (tries) => {
       const mk = markerById.get(r.id);
       if (!mk) return;
@@ -384,6 +477,12 @@
     renderLists();
   }
 
+  function openSpotMaybeReset(r) {
+    if (!r) return;
+    if (!markerById.has(r.id)) resetDiscoveryFilters();
+    openSpot(r);
+  }
+
   function renderSidePanel() {
     const panel = document.getElementById("rpg-dialog");
     const r = state.selectedId ? state.byId.get(state.selectedId) : null;
@@ -394,14 +493,19 @@
   }
 
   function refreshOpenCards() {
-    // Re-render popup + side panel in place (after star toggle or language change)
-    map.eachLayer(() => {});
-    const pop = document.querySelector(".leaflet-popup .rpg-card");
-    if (pop) {
-      const r = state.byId.get(pop.dataset.cardId);
-      if (r) { pop.outerHTML = cardHtml(r); const p = document.querySelector(".leaflet-popup"); if (p) { const c = p.querySelector(".card-close"); if (c) c.onclick = () => map.closePopup(); } }
+    const r = state.selectedId ? state.byId.get(state.selectedId) : null;
+    if (r) {
+      const marker = markerById.get(r.id);
+      const popup = marker && marker.getPopup();
+      if (popup && popup.isOpen()) {
+        popup.setContent(cardHtml(r));
+        popup.update();
+        wirePopup(popup);
+      }
     }
     if (!document.getElementById("rpg-dialog").classList.contains("hidden")) renderSidePanel();
+    const status = document.getElementById("status-drawer");
+    if (status && !status.classList.contains("hidden")) renderStatus();
   }
 
   function toggleFav(id) {
@@ -411,17 +515,7 @@
     updateFavButtons();
     const m = markerById.get(id);
     const r = state.byId.get(id);
-    if (m && r) {
-      const el = m.getElement();
-      const pin = el && el.querySelector(".rpg-pin");
-      if (pin) {
-        const on = state.favs.has(id);
-        pin.classList.toggle("fav", on);
-        const st = pin.querySelector(".rpg-pin-star");
-        if (on && !st) pin.insertAdjacentHTML("beforeend", '<span class="rpg-pin-star">★</span>');
-        if (!on && st) st.remove();
-      }
-    }
+    if (m && r) m.setIcon(buildPinIcon(r));
     if (state.favOnly) updateMarkers(); else renderLists();
   }
 
@@ -431,6 +525,15 @@
     const mobileCount = document.getElementById("fav-count-mobile");
     if (mobileCount) mobileCount.textContent = n;
     document.getElementById("btn-fav-only").classList.toggle("active", state.favOnly);
+  }
+
+  function buildPinIcon(r) {
+    const vCount = selectedVisitCount(r);
+    const legendary = r.total_visits >= 10 || Object.keys(r.pm_counts).length >= 3;
+    const fav = state.favs.has(r.id);
+    const iconHtml = '<div class="rpg-pin' + (legendary ? " legendary" : "") + (fav ? " fav" : "") + (r.closed ? " closed" : "") + '">' + cuisineDot(r.category) +
+      (vCount >= 3 ? '<span class="rpg-pin-badge">' + vCount + "</span>" : "") + (fav ? '<span class="rpg-pin-star">★</span>' : "") + "</div>";
+    return L.divIcon({ html: iconHtml, className: "", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
   }
 
   /* ---------- HUD ---------- */
@@ -467,6 +570,12 @@
     document.getElementById("btn-hide-closed").setAttribute("aria-pressed", state.hideClosed ? "true" : "false");
     document.getElementById("btn-fav-mobile").setAttribute("aria-label", L10N.favBtn);
     document.getElementById("btn-ranking-mobile").setAttribute("aria-label", L10N.rankingBtn);
+    const statusBtn = document.getElementById("ui-status-btn");
+    if (statusBtn) statusBtn.textContent = L10N.statusBtn;
+    const statusTitle = document.getElementById("ui-status-title");
+    if (statusTitle) statusTitle.textContent = L10N.statusTitle;
+    const otdBtn = document.getElementById("ui-on-this-day-btn");
+    if (otdBtn) otdBtn.textContent = L10N.onThisDayBtn;
     document.getElementById("ui-legend-title").textContent = L10N.legendTitle;
     document.querySelectorAll("#legend-body .rpg-pin").forEach((pin) => {
       Array.from(pin.childNodes).forEach((n) => {
@@ -501,17 +610,28 @@
     const L10N = t();
     const wrap = document.getElementById("pm-filters");
     wrap.innerHTML = "";
+    const allOn = state.pmFilters.size === 0;
     const allBtn = document.createElement("button");
-    allBtn.className = "pm-chip" + (state.pmFilter === "all" ? " active" : "");
+    allBtn.type = "button";
+    allBtn.className = "pm-chip" + (allOn ? " active" : "");
+    allBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
     allBtn.textContent = "★ " + L10N.allPms;
-    allBtn.onclick = () => { state.pmFilter = "all"; renderPmFilters(); updateMarkers(); };
+    allBtn.onclick = () => { state.pmFilters.clear(); renderPmFilters(); updateMarkers(); };
     wrap.appendChild(allBtn);
     PM_ORDER.forEach((pm) => {
       const visits = state.data.reduce((acc, r) => acc + (r.lat != null ? (r.pm_counts[pm] || 0) : 0), 0);
+      const on = state.pmFilters.has(pm);
       const btn = document.createElement("button");
-      btn.className = "pm-chip" + (state.pmFilter === pm ? " active" : "");
+      btn.type = "button";
+      btn.className = "pm-chip" + (on ? " active" : "");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.innerHTML = portrait(pm, "chip-px") + "<span>" + ROMAJI[pm] + '</span><span class="pm-chip-count">(' + visits + ")</span>";
-      btn.onclick = () => { state.pmFilter = pm; renderPmFilters(); updateMarkers(); };
+      btn.onclick = () => {
+        if (state.pmFilters.has(pm)) state.pmFilters.delete(pm);
+        else state.pmFilters.add(pm);
+        renderPmFilters();
+        updateMarkers();
+      };
       wrap.appendChild(btn);
     });
   }
@@ -583,9 +703,10 @@
   }
 
   function filterData() {
+    const q = (state.searchQuery || "").trim().toLowerCase();
     state.filtered = state.data.filter((r) => {
       if (r.lat == null || r.lng == null) return false;
-      if (state.pmFilter !== "all" && !(r.pm_counts[state.pmFilter] > 0)) return false;
+      if (!restaurantMatchesPmFilters(r)) return false;
       if (state.cuisineFilter !== "all" && r.category !== state.cuisineFilter) return false;
       if (state.prefectureFilter === OVERSEAS) {
         if (r.prefecture) return false;
@@ -593,6 +714,7 @@
       if (state.hideClosed && r.closed) return false;
       if (state.allStarOnly && Object.keys(r.pm_counts).length < 3) return false;
       if (state.favOnly && !state.favs.has(r.id)) return false;
+      if (q && !(r._searchKey || "").includes(q)) return false;
       return true;
     });
   }
@@ -623,14 +745,10 @@
     let totalVisits = 0;
     const layers = [];
     state.filtered.forEach((r) => {
-      const vCount = state.pmFilter === "all" ? r.total_visits : (r.pm_counts[state.pmFilter] || 0);
+      const vCount = selectedVisitCount(r);
       totalVisits += vCount;
-      const legendary = r.total_visits >= 10 || Object.keys(r.pm_counts).length >= 3;
-      const fav = state.favs.has(r.id);
-      const iconHtml = '<div class="rpg-pin' + (legendary ? " legendary" : "") + (fav ? " fav" : "") + (r.closed ? " closed" : "") + '">' + cuisineDot(r.category) +
-        (vCount >= 3 ? '<span class="rpg-pin-badge">' + vCount + "</span>" : "") + (fav ? '<span class="rpg-pin-star">★</span>' : "") + "</div>";
       const marker = L.marker([r.lat, r.lng], {
-        icon: L.divIcon({ html: iconHtml, className: "", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] }),
+        icon: buildPinIcon(r),
         title: r.name
       });
       marker.bindPopup(() => cardHtml(r), popupOptions());
@@ -662,7 +780,7 @@
   function renderLists() {
     const L10N = t();
     const rank = document.getElementById("ranking-list");
-    rank.innerHTML = state.filtered.slice(0, 60).map((r, i) => listItemHtml(r, i, false)).join("");
+    rank.innerHTML = state.filtered.slice(0, 50).map((r, i) => listItemHtml(r, i, false)).join("");
     const favList = document.getElementById("fav-list");
     const favs = [...state.favs].map((id) => state.byId.get(id)).filter((r) => r && r.lat != null);
     favList.innerHTML = favs.length ? favs.map((r, i) => listItemHtml(r, i, true)).join("") : '<div class="fav-empty">' + esc(L10N.favEmpty) + "</div>";
@@ -671,17 +789,10 @@
         if (e.target.closest("[data-star-id]")) return;
         const r = state.byId.get(el.dataset.id);
         if (!r) return;
-        if (!markerById.has(r.id)) { // hidden by current filters -> relax filters
-          state.pmFilter = "all"; state.cuisineFilter = "all"; state.prefectureFilter = "all"; state.allStarOnly = false; state.hideClosed = false;
-          document.getElementById("btn-allstar").classList.remove("active");
-          document.getElementById("btn-hide-closed").classList.remove("active");
-          document.getElementById("btn-hide-closed").setAttribute("aria-pressed", "false");
-          renderPmFilters(); renderCuisineSelect(); renderCuisineChips(); renderPrefectureSelect(); updateMarkers();
-        }
+        if (!markerById.has(r.id)) resetDiscoveryFilters();
         openSpot(r);
         if (isMobile()) {
-          document.getElementById("ranking-drawer").classList.add("hidden");
-          document.getElementById("fav-drawer").classList.add("hidden");
+          hideDrawers();
           if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
           scheduleMapSize();
         }
@@ -689,20 +800,150 @@
     });
   }
 
+  function computePmStats(pm) {
+    const visited = state.data.filter((r) => (r.pm_counts[pm] || 0) > 0);
+    const totalVisits = visited.reduce((acc, r) => acc + (r.pm_counts[pm] || 0), 0);
+    let home = null;
+    visited.forEach((r) => {
+      const cnt = r.pm_counts[pm] || 0;
+      if (!home) { home = r; return; }
+      const best = home.pm_counts[pm] || 0;
+      if (cnt > best || (cnt === best && (r.total_visits || 0) > (home.total_visits || 0))) home = r;
+    });
+    const rated = visited.filter((r) => r.tabelog_rating != null);
+    const foodie = rated.length ? rated.reduce((acc, r) => acc + Number(r.tabelog_rating), 0) / rated.length : null;
+    const areaCounts = new Map();
+    visited.forEach((r) => {
+      const area = (r.area || "").trim() || "—";
+      areaCounts.set(area, (areaCounts.get(area) || 0) + (r.pm_counts[pm] || 0));
+    });
+    const areas = [...areaCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
+    const cuisineCounts = new Map();
+    visited.forEach((r) => {
+      const key = CUISINE_COLOR_KEY[r.category] || "other";
+      cuisineCounts.set(key, (cuisineCounts.get(key) || 0) + (r.pm_counts[pm] || 0));
+    });
+    const cuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
+    return { visited, totalVisits, unique: visited.length, home, foodie, areas, cuisines };
+  }
+
+  function renderStatus() {
+    const L10N = t();
+    const tabs = document.getElementById("status-tabs");
+    const body = document.getElementById("status-body");
+    if (!tabs || !body) return;
+    if (!PM_ORDER.includes(state.statusPm)) state.statusPm = "abe";
+    tabs.innerHTML = "";
+    PM_ORDER.forEach((pm) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "status-tab" + (state.statusPm === pm ? " active" : "");
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", state.statusPm === pm ? "true" : "false");
+      btn.innerHTML = portrait(pm, "chip-px") + "<span>" + ROMAJI[pm].split(" ").slice(-1)[0] + "</span>";
+      btn.onclick = () => { state.statusPm = pm; renderStatus(); };
+      tabs.appendChild(btn);
+    });
+    const stats = computePmStats(state.statusPm);
+    const home = stats.home;
+    const homeHtml = home
+      ? '<button type="button" class="status-home" data-home-id="' + esc(home.id) + '"><span class="status-home-name">' + esc(home.hotel ? home.name + "（" + home.hotel + "）" : home.name) + '</span><span class="status-home-hearts">♥ ' + (home.pm_counts[state.statusPm] || 0) + "</span></button>"
+      : '<div class="status-note">' + esc(L10N.statusHomeEmpty) + "</div>";
+    const foodieHtml = stats.foodie == null
+      ? '<div class="status-foodie-score">—</div><div class="status-note">' + esc(L10N.statusFoodieEmpty) + "</div>"
+      : '<div class="status-foodie-score">' + stats.foodie.toFixed(2) + "</div>";
+    const areaHtml = stats.areas.map(([area, n]) =>
+      '<div class="status-area-row"><div class="status-area-top"><span>' + esc(area) + "</span><span>♥ " + n + "</span></div></div>"
+    ).join("") || '<div class="status-note">—</div>';
+    const cuisineHtml = stats.cuisines.map(([key, n]) => {
+      const pct = stats.totalVisits ? Math.round((n / stats.totalVisits) * 100) : 0;
+      const label = (L10N.dotLabels && L10N.dotLabels[key]) || key;
+      return '<div class="status-cuisine-row"><div class="status-cuisine-top"><span>' + cuisineDot(key, "chip") + " " + esc(label) + "</span><span>" + pct + "%</span></div>" +
+        '<div class="status-bar-track"><div class="status-bar-fill cdot-' + key + '" style="width:' + pct + '%"></div></div></div>';
+    }).join("") || '<div class="status-note">—</div>';
+    body.innerHTML =
+      '<div class="status-hero">' + portrait(state.statusPm) +
+        '<div><div class="status-hero-name">' + ROMAJI[state.statusPm] + '</div>' +
+        '<div class="status-hero-meta">♥ ' + stats.totalVisits + " " + esc(L10N.statusVisits) + " · " + stats.unique + " " + esc(L10N.statusSpots) + "</div></div></div>" +
+      '<div class="status-block"><div class="status-label">' + esc(L10N.statusHomeBase) + "</div>" + homeHtml + "</div>" +
+      '<div class="status-block"><div class="status-label">' + esc(L10N.statusFoodie) + "</div>" + foodieHtml +
+        '<div class="status-note">' + esc(L10N.statusFoodieNote) + "</div></div>" +
+      '<div class="status-block"><div class="status-label">' + esc(L10N.statusAreas) + "</div>" + areaHtml + "</div>" +
+      '<div class="status-block"><div class="status-label">' + esc(L10N.statusCuisine) + "</div>" + cuisineHtml + "</div>";
+    const homeBtn = body.querySelector("[data-home-id]");
+    if (homeBtn) {
+      homeBtn.onclick = () => {
+        const r = state.byId.get(homeBtn.getAttribute("data-home-id"));
+        document.getElementById("status-drawer").classList.add("hidden");
+        openSpotMaybeReset(r);
+        scheduleMapSize();
+      };
+    }
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById("rpg-toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
+  }
+
+  function restaurantsOnThisDay() {
+    return state.data.filter((r) => r.lat != null && r.lng != null && (r.visits || []).some((v) => visitIsToday(v.date)));
+  }
+
+  function cycleOnThisDay() {
+    const L10N = t();
+    if (isMobile() && document.body.classList.contains("filters-open")) setFiltersOpen(false);
+    const list = restaurantsOnThisDay();
+    if (!list.length) {
+      showToast(L10N.onThisDayNone);
+      return;
+    }
+    const r = list[state.onThisDayIndex % list.length];
+    state.onThisDayIndex = (state.onThisDayIndex + 1) % list.length;
+    hideDrawers();
+    openSpotMaybeReset(r);
+  }
+
   function showDrawer(which) {
     const ranking = document.getElementById("ranking-drawer");
     const fav = document.getElementById("fav-drawer");
-    if (which === "ranking") {
-      fav.classList.add("hidden");
-      ranking.classList.toggle("hidden");
-    } else {
-      ranking.classList.add("hidden");
-      const opening = fav.classList.contains("hidden");
-      fav.classList.toggle("hidden");
-      if (opening) renderLists();
+    const status = document.getElementById("status-drawer");
+    const mapWhich = { ranking: ranking, fav: fav, status: status };
+    const target = mapWhich[which];
+    if (!target) return;
+    const opening = target.classList.contains("hidden");
+    hideDrawers();
+    if (opening) {
+      target.classList.remove("hidden");
+      if (which === "fav") renderLists();
+      if (which === "status") renderStatus();
     }
     if (isMobile() && document.body.classList.contains("filters-open")) setFiltersOpen(false);
     else scheduleMapSize();
+  }
+
+  function bindSearchInput() {
+    const input = document.getElementById("search-input");
+    if (!input) return;
+    const apply = () => {
+      state.searchQuery = input.value || "";
+      updateMarkers();
+    };
+    input.addEventListener("compositionstart", () => { searchComposing = true; });
+    input.addEventListener("compositionend", () => {
+      searchComposing = false;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(apply, 180);
+    });
+    input.addEventListener("input", () => {
+      if (searchComposing) return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(apply, 180);
+    });
   }
 
   function bindEvents() {
@@ -735,6 +976,15 @@
       document.getElementById("fav-drawer").classList.add("hidden");
       scheduleMapSize();
     });
+    const statusBtn = document.getElementById("btn-status");
+    if (statusBtn) statusBtn.addEventListener("click", () => showDrawer("status"));
+    const closeStatus = document.getElementById("close-status");
+    if (closeStatus) closeStatus.addEventListener("click", () => {
+      document.getElementById("status-drawer").classList.add("hidden");
+      scheduleMapSize();
+    });
+    const otdBtn = document.getElementById("btn-on-this-day");
+    if (otdBtn) otdBtn.addEventListener("click", cycleOnThisDay);
     document.getElementById("btn-fav-only").addEventListener("click", () => { state.favOnly = !state.favOnly; updateMarkers(); });
     document.getElementById("btn-filters").addEventListener("click", () => {
       setFiltersOpen(!document.body.classList.contains("filters-open"));
@@ -751,11 +1001,15 @@
     const legend = document.getElementById("map-legend");
     L.DomEvent.disableClickPropagation(legend);
     L.DomEvent.disableScrollPropagation(legend);
-    ["ranking-drawer", "fav-drawer"].forEach((id) => {
+    ["ranking-drawer", "fav-drawer", "status-drawer"].forEach((id) => {
       const el = document.getElementById(id);
+      if (!el) return;
       L.DomEvent.disableClickPropagation(el);
       L.DomEvent.disableScrollPropagation(el);
+      const scroller = el.querySelector(".ranking-list, .status-body");
+      enableTouchScroll(scroller);
     });
+    bindSearchInput();
     window.addEventListener("resize", onLayoutChange);
     window.addEventListener("orientationchange", onLayoutChange);
     if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", onLayoutChange);
@@ -787,7 +1041,11 @@
     syncChrome();
     const res = await fetch("data/restaurants.json");
     state.data = await res.json();
-    state.data.forEach((r) => { r.prefecture = detectPrefecture(r); state.byId.set(r.id, r); });
+    state.data.forEach((r) => {
+      r.prefecture = detectPrefecture(r);
+      r._searchKey = buildSearchKey(r);
+      state.byId.set(r.id, r);
+    });
     applyStaticText();
     updateMarkers();
     scheduleMapSize();

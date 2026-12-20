@@ -71,6 +71,14 @@ html, body {
   color: var(--accent-gold);
 }
 
+.pixel-emblem-svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .hud-brand h1 {
   font-size: 20px;
   letter-spacing: 0.08em;
@@ -787,6 +795,13 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
 .visitor-count { font-family: var(--font-num); font-size: 9px; color: var(--accent-cyan); margin-left: 4px; }
 .visitor-dates { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 .vdate { font-family: var(--font-num); font-size: 8px; color: var(--accent-gold); background: #161d3d; border: 1px solid #2e3a6b; padding: 2px 4px; line-height: 1.3; }
+.vdate-today {
+  background: #f5c542;
+  color: #101733;
+  border-color: #ffe08a;
+  font-weight: 700;
+  box-shadow: 0 0 0 1px #101733, 0 0 6px rgba(245, 197, 66, 0.85);
+}
 .vmore { color: var(--text-muted); }
 
 /* Leaflet popup -> RPG window */
@@ -1544,4 +1559,164 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
   .splash { transition: none; }
   .splash-cursor { animation: none; }
   .splash.is-confirm .splash-flash { animation: none; }
+}
+
+/* ===== PM Status Window + On This Day ===== */
+.status-drawer { width: min(360px, calc(100vw - 32px)); }
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 8px 0;
+}
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 3px;
+  background: var(--bg-panel-deep);
+  border: 2px solid #485482;
+  color: var(--text-main);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #000;
+}
+.status-tab.active {
+  background: #3a290e;
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+.status-tab .px16 { width: 24px; height: 24px; border-width: 1px; box-shadow: none; }
+.status-body {
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.status-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #0d1226;
+  border: 2px solid #3c4a82;
+  box-shadow: 2px 2px 0 #000;
+  padding: 8px;
+}
+.status-hero .px16 {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.status-hero-name {
+  font-family: var(--font-num);
+  font-size: 10px;
+  color: #fff6d1;
+  line-height: 1.5;
+}
+.status-hero-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.status-block {
+  background: #0d1226;
+  border: 2px solid #354175;
+  padding: 8px 10px;
+}
+.status-label {
+  font-size: 12px;
+  color: var(--accent-gold);
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.status-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin-top: 4px;
+}
+.status-home {
+  width: 100%;
+  text-align: left;
+  background: #121833;
+  border: 2px solid #485482;
+  color: var(--text-main);
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  padding: 8px;
+  cursor: pointer;
+}
+.status-home:hover { border-color: var(--accent-gold); }
+.status-home-name { color: #fff6d1; display: block; line-height: 1.4; }
+.status-home-hearts { color: var(--accent-red); font-size: 12px; }
+.status-foodie-score {
+  font-family: var(--font-num);
+  font-size: 16px;
+  color: var(--accent-gold);
+}
+.status-area-row,
+.status-cuisine-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+.status-area-top,
+.status-cuisine-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.status-bar-track {
+  height: 10px;
+  background: #161d3d;
+  border: 1px solid #2e3a6b;
+  box-shadow: inset 1px 1px 0 #000;
+}
+.status-bar-fill {
+  height: 100%;
+  min-width: 0;
+}
+.status-bar-fill.cdot-chinese { background: #7B1E3A; }
+.status-bar-fill.cdot-japanese { background: #F4A7B9; }
+.status-bar-fill.cdot-western { background: #1B4D3E; }
+.status-bar-fill.cdot-noodles { background: #EAB308; }
+.status-bar-fill.cdot-meat { background: #8B3A2B; }
+.status-bar-fill.cdot-cafe { background: #6F4E37; }
+.status-bar-fill.cdot-other { background: #64748B; }
+.rpg-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 1200;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  max-width: min(420px, calc(100vw - 32px));
+  text-align: center;
+}
+.rpg-toast.hidden { display: none; }
+
+@media (max-width: 768px) {
+  .status-drawer {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: min(78dvh, 680px);
+    max-height: calc(100dvh - 56px - env(safe-area-inset-top));
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 1100;
+  }
+  .status-body { flex: 1 1 auto; }
+  .rpg-toast { bottom: calc(18px + env(safe-area-inset-bottom)); }
 }

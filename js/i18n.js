@@ -21,7 +21,15 @@ window.PM_I18N = {
     noCompanions: "会食・食事", areaApprox: "（エリア代表座標）", moreVisits: "ほか",
     dateFmt: (ym) => ym,
     cuisineWord: "", // cuisine pills show the name only (no 「ジャンル：」 prefix)
-    cuisines: { japanese: "日本料理・和食", sushi: "寿司", meat: "焼肉・ステーキ・鉄板焼", chinese: "中華料理", french: "フランス料理", italian: "イタリア料理", western: "洋食・レストラン", noodles: "麺類・そば・ラーメン", cafe: "カフェ・バー", other: "その他" }
+    cuisines: { japanese: "日本料理・和食", sushi: "寿司", meat: "焼肉・ステーキ・鉄板焼", chinese: "中華料理", french: "フランス料理", italian: "イタリア料理", western: "洋食・レストラン", noodles: "麺類・そば・ラーメン", cafe: "カフェ・バー", other: "その他" },
+    statusBtn: "ステータス", statusTitle: "ステータス",
+    statusVisits: "回訪問", statusSpots: "店舗",
+    statusHomeBase: "本拠地", statusHomeEmpty: "訪問記録がありません",
+    statusFoodie: "グルメ指数", statusFoodieNote: "この首相が訪れた店舗のうち、食べログ評価がある店の平均点です。",
+    statusFoodieEmpty: "評価データなし",
+    statusAreas: "よく行くエリア", statusCuisine: "料理の好み",
+    onThisDayBtn: "今日は何の日",
+    onThisDayNone: "今日の日付に一致する訪問記録はありません。"
   },
   "zh-Hant": {
     title: "首相的餐桌",
@@ -43,13 +51,21 @@ window.PM_I18N = {
     filterBtn: "篩選", filterDone: "關閉", hideClosed: "隱藏歇業",
     noCompanions: "會食／用餐", areaApprox: "（區域代表座標）", moreVisits: "另有",
     dateFmt: (ym) => ym,
-    cuisineWord: "菜系",
-    cuisines: { japanese: "日本料理・和食", sushi: "壽司", meat: "燒肉・牛排・鐵板燒", chinese: "中華料理", french: "法式料理", italian: "義式料理", western: "洋食・西餐", noodles: "麵食・蕎麥・拉麵", cafe: "咖啡廳・酒吧", other: "其他" }
+    cuisineWord: "",
+    cuisines: { japanese: "日本料理・和食", sushi: "壽司", meat: "燒肉・牛排・鐵板燒", chinese: "中華料理", french: "法式料理", italian: "義式料理", western: "洋食・西餐", noodles: "麵食・蕎麥・拉麵", cafe: "咖啡廳・酒吧", other: "其他" },
+    statusBtn: "首相屬性", statusTitle: "首相屬性",
+    statusVisits: "次造訪", statusSpots: "間餐廳",
+    statusHomeBase: "根據地", statusHomeEmpty: "尚無造訪紀錄",
+    statusFoodie: "美食家指數", statusFoodieNote: "此首相造訪過、且有 Tabelog 評分的不重複餐廳平均分數。",
+    statusFoodieEmpty: "尚無評分資料",
+    statusAreas: "常去區域", statusCuisine: "料理偏好",
+    onThisDayBtn: "往年今日",
+    onThisDayNone: "今天沒有符合日期的造訪紀錄。"
   },
   "zh-Hans": {
     title: "首相的餐桌",
     splashTitle: "首相的餐桌",
-    mapCredit: "首相動静2012-2026",
+    mapCredit: "首相动静2012-2026",
     subtitle: "日本历任首相会食地图 (2012.12–2026.12)",
     statSpots: "家餐馆", statVisits: "次访问",
     allPms: "全部首相", allCuisines: "全部菜系",
@@ -66,8 +82,16 @@ window.PM_I18N = {
     filterBtn: "筛选", filterDone: "关闭", hideClosed: "隐藏闭店",
     noCompanions: "会食/用餐", areaApprox: "（区域代表坐标）", moreVisits: "另有",
     dateFmt: (ym) => ym,
-    cuisineWord: "菜系",
-    cuisines: { japanese: "日本料理·和食", sushi: "寿司", meat: "烧肉·牛排·铁板烧", chinese: "中华料理", french: "法餐", italian: "意餐", western: "洋食·西餐", noodles: "面食·荞麦·拉面", cafe: "咖啡厅·酒吧", other: "其他" }
+    cuisineWord: "",
+    cuisines: { japanese: "日本料理·和食", sushi: "寿司", meat: "烧肉·牛排·铁板烧", chinese: "中华料理", french: "法餐", italian: "意餐", western: "洋食·西餐", noodles: "面食·荞麦·拉面", cafe: "咖啡厅·酒吧", other: "其他" },
+    statusBtn: "首相属性", statusTitle: "首相属性",
+    statusVisits: "次访问", statusSpots: "家餐馆",
+    statusHomeBase: "根据地", statusHomeEmpty: "暂无访问记录",
+    statusFoodie: "美食家指数", statusFoodieNote: "该首相访问过、且有 Tabelog 评分的不重复餐馆平均分。",
+    statusFoodieEmpty: "暂无评分数据",
+    statusAreas: "常去区域", statusCuisine: "菜系偏好",
+    onThisDayBtn: "往年今日",
+    onThisDayNone: "今天没有符合日期的访问记录。"
   },
   en: {
     title: "Prime Minister's Table",
@@ -89,8 +113,16 @@ window.PM_I18N = {
     filterBtn: "Filter", filterDone: "Done", hideClosed: "Hide closed",
     noCompanions: "Dining / Meeting", areaApprox: "(Area center)", moreVisits: "more",
     dateFmt: (ym) => ym,
-    cuisineWord: "Cuisine",
-    cuisines: { japanese: "Japanese", sushi: "Sushi", meat: "Yakiniku / Steak", chinese: "Chinese", french: "French", italian: "Italian", western: "Western", noodles: "Noodles", cafe: "Cafe / Bar", other: "Other" }
+    cuisineWord: "",
+    cuisines: { japanese: "Japanese", sushi: "Sushi", meat: "Yakiniku / Steak", chinese: "Chinese", french: "French", italian: "Italian", western: "Western", noodles: "Noodles", cafe: "Cafe / Bar", other: "Other" },
+    statusBtn: "Status", statusTitle: "Status",
+    statusVisits: "Visits", statusSpots: "Spots",
+    statusHomeBase: "Home Base", statusHomeEmpty: "No visits recorded",
+    statusFoodie: "Foodie Index", statusFoodieNote: "Average Tabelog score across unique restaurants this PM visited that have a rating.",
+    statusFoodieEmpty: "No rating data",
+    statusAreas: "Top Areas", statusCuisine: "Cuisine Preferences",
+    onThisDayBtn: "On This Day",
+    onThisDayNone: "No visits recorded on today's date."
   }
 };
 
