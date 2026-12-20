@@ -952,35 +952,35 @@
 
   const PM_BASIC = {
     abe: {
-      birth: { ja: "1954年9月", en: "Sep 1954", "zh-Hant": "1954年9月" },
+      birth: { ja: "1954年9月21日", en: "Sep 21, 1954", "zh-Hant": "1954年9月21日" },
       zodiac: { ja: "乙女座", en: "Virgo", "zh-Hant": "處女座" },
       from: { ja: "山口県", en: "Yamaguchi", "zh-Hant": "山口縣" },
       term: ["2006.09.26–2007.09.26", "2012.12.26–2020.09.16"],
       days: 3188
     },
     suga: {
-      birth: { ja: "1948年12月", en: "Dec 1948", "zh-Hant": "1948年12月" },
+      birth: { ja: "1948年12月6日", en: "Dec 6, 1948", "zh-Hant": "1948年12月6日" },
       zodiac: { ja: "射手座", en: "Sagittarius", "zh-Hant": "射手座" },
       from: { ja: "秋田県", en: "Akita", "zh-Hant": "秋田縣" },
       term: ["2020.09.16–2021.10.04"],
       days: 384
     },
     kishida: {
-      birth: { ja: "1957年7月", en: "Jul 1957", "zh-Hant": "1957年7月" },
+      birth: { ja: "1957年7月29日", en: "Jul 29, 1957", "zh-Hant": "1957年7月29日" },
       zodiac: { ja: "獅子座", en: "Leo", "zh-Hant": "獅子座" },
       from: { ja: "東京都", en: "Tokyo", "zh-Hant": "東京都" },
       term: ["2021.10.04–2024.10.01"],
       days: 1094
     },
     ishiba: {
-      birth: { ja: "1957年2月", en: "Feb 1957", "zh-Hant": "1957年2月" },
+      birth: { ja: "1957年2月4日", en: "Feb 4, 1957", "zh-Hant": "1957年2月4日" },
       zodiac: { ja: "水瓶座", en: "Aquarius", "zh-Hant": "水瓶座" },
       from: { ja: "鳥取県", en: "Tottori", "zh-Hant": "鳥取縣" },
       term: ["2024.10.01–2025.10.21"],
       days: 386
     },
     takaichi: {
-      birth: { ja: "1961年3月", en: "Mar 1961", "zh-Hant": "1961年3月" },
+      birth: { ja: "1961年3月7日", en: "Mar 7, 1961", "zh-Hant": "1961年3月7日" },
       zodiac: { ja: "魚座", en: "Pisces", "zh-Hant": "雙魚座" },
       from: { ja: "奈良県", en: "Nara", "zh-Hant": "奈良縣" },
       term: { ja: ["2025.10.21–現在"], en: ["2025.10.21–Present"], "zh-Hant": ["2025.10.21–現在"] },

@@ -27,7 +27,7 @@ window.PM_I18N = {
     statusVisits: "回訪問", statusSpots: "店舗",
     statusHomeBase: "本拠地", statusHomeEmpty: "訪問記録がありません",
     statusBasic: "基本情報",
-    statusBirth: "生年月", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計日数",
+    statusBirth: "生年月日", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計日数",
     statusAreas: "よく行くエリア", statusCuisine: "料理の好み",
     tasteTwin: "あなたと一番好みが近い首相：{pm}",
     tasteTwinStat: "{n}/{total}軒共通"
@@ -59,7 +59,7 @@ window.PM_I18N = {
     statusVisits: "次造訪", statusSpots: "間餐廳",
     statusHomeBase: "根據地", statusHomeEmpty: "尚無造訪紀錄",
     statusBasic: "基本資訊",
-    statusBirth: "出生年月", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計天數",
+    statusBirth: "出生日期", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計天數",
     statusAreas: "常去區域", statusCuisine: "料理偏好",
     tasteTwin: "和你品味最接近的首相：{pm}",
     tasteTwinStat: "{n}/{total} 家相同"
