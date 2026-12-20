@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><text y=%2213%22 font-size=%2213%22>🍽</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23101733'/%3E%3Crect x='2' y='3' width='12' height='11' fill='%23e8b84a'/%3E%3Crect x='3' y='4' width='10' height='9' fill='%23f6f0dc'/%3E%3Crect x='5' y='6' width='6' height='5' fill='%23e8b84a'/%3E%3Crect x='6' y='7' width='4' height='3' fill='%23fff8d6'/%3E%3Crect x='1' y='1' width='1' height='3' fill='%23fff8d6'/%3E%3Crect x='3' y='1' width='1' height='3' fill='%23fff8d6'/%3E%3Crect x='2' y='3' width='1' height='12' fill='%23e8b84a'/%3E%3Crect x='13' y='1' width='2' height='6' fill='%23fff8d6'/%3E%3Crect x='13' y='7' width='1' height='8' fill='%23e8b84a'/%3E%3C/svg%3E" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>総理の食卓 | 首相的餐桌 — Prime Minister's Table</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261218-6" />
+  <link rel="stylesheet" href="css/style.css?v=20261220-4" />
   <!-- Applies even if a cached style.css predates the splash (mobile Safari). -->
   <style>
     @media (max-width: 768px) and (orientation: portrait) {
@@ -82,6 +82,7 @@
     <div class="splash-ui">
       <div class="splash-lang" role="group" aria-label="Language">
         <button type="button" class="splash-lang-btn active" data-lang="ja" aria-pressed="true" aria-label="日本語">日</button>
+        <button type="button" class="splash-lang-btn" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
         <button type="button" class="splash-lang-btn" data-lang="zh-Hant" aria-pressed="false" aria-label="繁體中文">繁</button>
         <button type="button" class="splash-lang-btn" data-lang="zh-Hans" aria-pressed="false" aria-label="简体中文">简</button>
       </div>
@@ -108,7 +109,38 @@
     <header class="rpg-hud">
       <div class="hud-top-row">
         <div class="hud-brand">
-          <span class="pixel-emblem" aria-hidden="true">⚔</span>
+          <span class="pixel-emblem" aria-hidden="true">
+            <svg class="pixel-emblem-svg" viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" focusable="false">
+              <rect x="1" y="1" width="1" height="1" fill="#fff8d6"/>
+              <rect x="3" y="1" width="1" height="1" fill="#fff8d6"/>
+              <rect x="12" y="1" width="3" height="1" fill="#fff8d6"/>
+              <rect x="1" y="2" width="1" height="1" fill="#fff8d6"/>
+              <rect x="3" y="2" width="1" height="1" fill="#fff8d6"/>
+              <rect x="12" y="2" width="3" height="1" fill="#fff8d6"/>
+              <rect x="1" y="3" width="1" height="1" fill="#fff8d6"/>
+              <rect x="3" y="3" width="1" height="1" fill="#fff8d6"/>
+              <rect x="12" y="3" width="2" height="1" fill="#fff8d6"/>
+              <rect x="2" y="4" width="1" height="1" fill="#fff8d6"/>
+              <rect x="12" y="4" width="1" height="1" fill="#fff8d6"/>
+              <rect x="2" y="5" width="1" height="1" fill="#e8b84a"/>
+              <rect x="11" y="5" width="1" height="1" fill="#e8b84a"/>
+              <rect x="3" y="6" width="1" height="1" fill="#e8b84a"/>
+              <rect x="10" y="6" width="1" height="1" fill="#e8b84a"/>
+              <rect x="4" y="7" width="1" height="1" fill="#e8b84a"/>
+              <rect x="9" y="7" width="1" height="1" fill="#e8b84a"/>
+              <rect x="5" y="8" width="1" height="1" fill="#e8b84a"/>
+              <rect x="8" y="8" width="1" height="1" fill="#e8b84a"/>
+              <rect x="6" y="9" width="2" height="1" fill="#e8b84a"/>
+              <rect x="5" y="10" width="1" height="1" fill="#e8b84a"/>
+              <rect x="8" y="10" width="1" height="1" fill="#e8b84a"/>
+              <rect x="4" y="11" width="1" height="1" fill="#e8b84a"/>
+              <rect x="9" y="11" width="1" height="1" fill="#e8b84a"/>
+              <rect x="3" y="12" width="1" height="1" fill="#e8b84a"/>
+              <rect x="10" y="12" width="1" height="1" fill="#e8b84a"/>
+              <rect x="2" y="13" width="2" height="1" fill="#e8b84a"/>
+              <rect x="10" y="13" width="2" height="1" fill="#e8b84a"/>
+            </svg>
+          </span>
           <div class="hud-brand-text">
             <h1 id="ui-title">総理の食卓</h1>
             <p id="ui-subtitle" class="hud-subtitle">歴代首相の会食マップ (2012.12–2026.12)</p>
@@ -123,6 +155,7 @@
         <div class="hud-end">
           <div class="hud-lang" role="group" aria-label="Language">
             <button class="rpg-btn lang-btn active" type="button" data-lang="ja" aria-label="日本語"><span class="lang-full">日本語</span><span class="lang-short">日</span></button>
+            <button class="rpg-btn lang-btn" type="button" data-lang="en" aria-label="English"><span class="lang-full">EN</span><span class="lang-short">EN</span></button>
             <button class="rpg-btn lang-btn" type="button" data-lang="zh-Hant" aria-label="繁體中文"><span class="lang-full">繁體中文</span><span class="lang-short">繁</span></button>
             <button class="rpg-btn lang-btn" type="button" data-lang="zh-Hans" aria-label="简体中文"><span class="lang-full">简体中文</span><span class="lang-short">简</span></button>
           </div>
@@ -154,6 +187,7 @@
           <button id="btn-hide-closed" class="rpg-btn toggle-btn" type="button" aria-pressed="false"><span id="ui-hide-closed">閉店を隠す</span></button>
           <button id="btn-fav" class="rpg-btn fav-hud-btn" type="button">★ <span id="ui-fav-btn">お気に入り</span> (<span id="fav-count">0</span>)</button>
           <button id="btn-ranking" class="rpg-btn" type="button">📜 <span id="ui-ranking-btn">名店リスト</span></button>
+          <button id="btn-status" class="rpg-btn" type="button"><span id="ui-status-btn">ステータス</span></button>
         </div>
         <!-- Pixel-art cuisine icon filter chips -->
         <div class="cuisine-chips" id="cuisine-chips" role="group" aria-label="Cuisine"></div>
@@ -179,12 +213,23 @@
         <div id="ranking-list" class="ranking-list"></div>
       </aside>
 
+      <!-- PM Status Window -->
+      <aside id="status-drawer" class="rpg-window ranking-drawer status-drawer hidden">
+        <div class="rpg-window-header">
+          <span id="ui-status-title">ステータス</span>
+          <button id="close-status" class="rpg-close-btn" aria-label="Close">✕</button>
+        </div>
+        <div id="status-tabs" class="status-tabs" role="tablist"></div>
+        <div id="status-body" class="status-body"></div>
+      </aside>
+
       <!-- Favorites drawer -->
       <aside id="fav-drawer" class="rpg-window ranking-drawer fav-drawer hidden">
         <div class="rpg-window-header">
           <span id="ui-fav-title">★ お気に入りの店</span>
           <button id="close-fav" class="rpg-close-btn" aria-label="Close">✕</button>
         </div>
+        <div id="taste-twin" class="taste-twin hidden" hidden></div>
         <div class="fav-toolbar"><button id="btn-fav-only" class="rpg-btn toggle-btn">★ <span id="ui-fav-only">★のみ表示</span></button></div>
         <div id="fav-list" class="ranking-list"></div>
       </aside>
@@ -218,14 +263,15 @@
         <span class="dialog-cursor">▶</span>
         <span id="ui-hint-text">地図上のアイコンをクリックすると、首相の訪問回数や食べログ評価を確認できます。星マークをクリックするとお気に入りに登録できます。</span>
       </div>
+
     </main>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <script src="js/i18n.js?v=20261218-8"></script>
-  <script src="js/portraits.js?v=20261218-4"></script>
+  <script src="js/i18n.js?v=20261220-4"></script>
+  <script src="js/portraits.js?v=20261220-4"></script>
   <script src="js/splash.js?v=20261218-2"></script>
-  <script src="js/app.js?v=20261218-8"></script>
+  <script src="js/app.js?v=20261220-4"></script>
 </body>
 </html>
