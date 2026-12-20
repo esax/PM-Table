@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261220-4" />
+  <link rel="stylesheet" href="css/style.css?v=20261220-5" />
   <!-- Applies even if a cached style.css predates the splash (mobile Safari). -->
   <style>
     @media (max-width: 768px) and (orientation: portrait) {
@@ -187,7 +187,6 @@
           <button id="btn-hide-closed" class="rpg-btn toggle-btn" type="button" aria-pressed="false"><span id="ui-hide-closed">閉店を隠す</span></button>
           <button id="btn-fav" class="rpg-btn fav-hud-btn" type="button">★ <span id="ui-fav-btn">お気に入り</span> (<span id="fav-count">0</span>)</button>
           <button id="btn-ranking" class="rpg-btn" type="button">📜 <span id="ui-ranking-btn">名店リスト</span></button>
-          <button id="btn-status" class="rpg-btn" type="button"><span id="ui-status-btn">ステータス</span></button>
         </div>
         <!-- Pixel-art cuisine icon filter chips -->
         <div class="cuisine-chips" id="cuisine-chips" role="group" aria-label="Cuisine"></div>
@@ -211,16 +210,6 @@
           <button id="close-ranking" class="rpg-close-btn" aria-label="Close">✕</button>
         </div>
         <div id="ranking-list" class="ranking-list"></div>
-      </aside>
-
-      <!-- PM Status Window -->
-      <aside id="status-drawer" class="rpg-window ranking-drawer status-drawer hidden">
-        <div class="rpg-window-header">
-          <span id="ui-status-title">ステータス</span>
-          <button id="close-status" class="rpg-close-btn" aria-label="Close">✕</button>
-        </div>
-        <div id="status-tabs" class="status-tabs" role="tablist"></div>
-        <div id="status-body" class="status-body"></div>
       </aside>
 
       <!-- Favorites drawer -->
@@ -265,13 +254,24 @@
       </div>
 
     </main>
+
+    <!-- PM Status Card overlay -->
+    <div id="status-backdrop" class="status-backdrop hidden" hidden></div>
+    <aside id="status-drawer" class="rpg-window status-drawer status-card hidden" role="dialog" aria-modal="true" aria-labelledby="ui-status-title">
+      <div class="rpg-window-header">
+        <span id="ui-status-title">ステータス</span>
+        <button id="close-status" class="rpg-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="status-tabs" class="status-tabs" role="tablist"></div>
+      <div id="status-body" class="status-body"></div>
+    </aside>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <script src="js/i18n.js?v=20261220-4"></script>
+  <script src="js/i18n.js?v=20261220-5"></script>
   <script src="js/portraits.js?v=20261220-4"></script>
   <script src="js/splash.js?v=20261218-2"></script>
-  <script src="js/app.js?v=20261220-4"></script>
+  <script src="js/app.js?v=20261220-5"></script>
 </body>
 </html>
