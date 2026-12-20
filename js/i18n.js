@@ -26,8 +26,8 @@ window.PM_I18N = {
     statusOpenPm: "{pm}のステータスを開く",
     statusVisits: "回訪問", statusSpots: "店舗",
     statusHomeBase: "本拠地", statusHomeEmpty: "訪問記録がありません",
-    statusFoodie: "グルメ指数", statusFoodieNote: "この首相が訪れた店舗のうち、食べログ評価がある店の平均点です。",
-    statusFoodieEmpty: "評価データなし",
+    statusBasic: "基本情報",
+    statusBirth: "生年月", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計日数",
     statusAreas: "よく行くエリア", statusCuisine: "料理の好み",
     tasteTwin: "あなたと一番好みが近い首相：{pm}",
     tasteTwinStat: "{n}/{total}軒共通"
@@ -58,8 +58,8 @@ window.PM_I18N = {
     statusOpenPm: "開啟{pm}的首相屬性",
     statusVisits: "次造訪", statusSpots: "間餐廳",
     statusHomeBase: "根據地", statusHomeEmpty: "尚無造訪紀錄",
-    statusFoodie: "美食家指數", statusFoodieNote: "此首相造訪過、且有 Tabelog 評分的不重複餐廳平均分數。",
-    statusFoodieEmpty: "尚無評分資料",
+    statusBasic: "基本資訊",
+    statusBirth: "出生年月", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計天數",
     statusAreas: "常去區域", statusCuisine: "料理偏好",
     tasteTwin: "和你品味最接近的首相：{pm}",
     tasteTwinStat: "{n}/{total} 家相同"
@@ -90,8 +90,8 @@ window.PM_I18N = {
     statusOpenPm: "Open {pm}'s status card",
     statusVisits: "Visits", statusSpots: "Spots",
     statusHomeBase: "Home Base", statusHomeEmpty: "No visits recorded",
-    statusFoodie: "Foodie Index", statusFoodieNote: "Average Tabelog score across unique restaurants this PM visited that have a rating.",
-    statusFoodieEmpty: "No rating data",
+    statusBasic: "Basic Info",
+    statusBirth: "Born", statusZodiac: "Zodiac", statusFrom: "From", statusTerm: "In Office", statusDays: "Total Days",
     statusAreas: "Top Areas", statusCuisine: "Cuisine Preferences",
     tasteTwin: "PM closest to your taste: {pm}",
     tasteTwinStat: "{n}/{total} spots in common"

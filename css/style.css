@@ -1865,11 +1865,37 @@ body.status-open .leaflet-bottom {
 .status-home:hover { border-color: var(--accent-gold); }
 .status-home-name { color: #fff6d1; display: block; line-height: 1.4; }
 .status-home-hearts { color: var(--accent-red); font-size: 12px; }
-.status-foodie-score {
-  font-family: var(--font-num);
-  font-size: 16px;
-  color: var(--accent-gold);
+.status-basic {
+  display: grid;
+  grid-template-columns: minmax(4.6em, 34%) minmax(0, 1fr);
+  margin: 0;
+  background: #121833;
+  border: 2px solid #3c4a82;
+  box-shadow: inset 0 0 0 1px #000;
 }
+.status-basic-row { display: contents; }
+.status-basic dt,
+.status-basic dd {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-bottom: 1px solid #2e3a6b;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.status-basic dt {
+  color: var(--accent-gold);
+  background: #0d1226;
+  letter-spacing: 0.02em;
+}
+.status-basic dd {
+  color: #fff6d1;
+  font-variant-numeric: tabular-nums;
+}
+.status-basic-row:last-child dt,
+.status-basic-row:last-child dd { border-bottom: 0; }
 .status-area-row,
 .status-cuisine-row {
   display: flex;
@@ -1920,6 +1946,9 @@ body.status-open .leaflet-bottom {
   .status-tabs { padding: 8px 8px 0; gap: 4px; }
   .status-tab { font-size: 10px; padding: 3px 5px 3px 3px; }
   .status-body { flex: 1 1 auto; }
+  .status-basic { grid-template-columns: minmax(4.2em, 32%) minmax(0, 1fr); }
+  .status-basic dt,
+  .status-basic dd { font-size: 11px; padding: 5px 6px; }
   .taste-twin { margin: 8px 10px 0; padding: 10px; }
   .taste-twin-label { font-size: 13px; }
   .taste-twin-name { font-size: 12px; }

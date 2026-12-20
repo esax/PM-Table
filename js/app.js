@@ -934,8 +934,6 @@
       const best = home.pm_counts[pm] || 0;
       if (cnt > best || (cnt === best && (r.total_visits || 0) > (home.total_visits || 0))) home = r;
     });
-    const rated = visited.filter((r) => r.tabelog_rating != null);
-    const foodie = rated.length ? rated.reduce((acc, r) => acc + Number(r.tabelog_rating), 0) / rated.length : null;
     const areaCounts = new Map();
     visited.forEach((r) => {
       const area = pmAreaLabel(r);
@@ -949,7 +947,92 @@
       cuisineCounts.set(key, (cuisineCounts.get(key) || 0) + (r.pm_counts[pm] || 0));
     });
     const cuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
-    return { visited, totalVisits, unique: visited.length, home, foodie, areas, cuisines };
+    return { visited, totalVisits, unique: visited.length, home, areas, cuisines };
+  }
+
+  const PM_BASIC = {
+    abe: {
+      birth: { ja: "1954年9月", en: "Sep 1954", "zh-Hant": "1954年9月" },
+      zodiac: { ja: "乙女座", en: "Virgo", "zh-Hant": "處女座" },
+      from: { ja: "山口県", en: "Yamaguchi", "zh-Hant": "山口縣" },
+      term: ["2006.09.26–2007.09.26", "2012.12.26–2020.09.16"],
+      days: 3188
+    },
+    suga: {
+      birth: { ja: "1948年12月", en: "Dec 1948", "zh-Hant": "1948年12月" },
+      zodiac: { ja: "射手座", en: "Sagittarius", "zh-Hant": "射手座" },
+      from: { ja: "秋田県", en: "Akita", "zh-Hant": "秋田縣" },
+      term: ["2020.09.16–2021.10.04"],
+      days: 384
+    },
+    kishida: {
+      birth: { ja: "1957年7月", en: "Jul 1957", "zh-Hant": "1957年7月" },
+      zodiac: { ja: "獅子座", en: "Leo", "zh-Hant": "獅子座" },
+      from: { ja: "東京都", en: "Tokyo", "zh-Hant": "東京都" },
+      term: ["2021.10.04–2024.10.01"],
+      days: 1094
+    },
+    ishiba: {
+      birth: { ja: "1957年2月", en: "Feb 1957", "zh-Hant": "1957年2月" },
+      zodiac: { ja: "水瓶座", en: "Aquarius", "zh-Hant": "水瓶座" },
+      from: { ja: "鳥取県", en: "Tottori", "zh-Hant": "鳥取縣" },
+      term: ["2024.10.01–2025.10.21"],
+      days: 386
+    },
+    takaichi: {
+      birth: { ja: "1961年3月", en: "Mar 1961", "zh-Hant": "1961年3月" },
+      zodiac: { ja: "魚座", en: "Pisces", "zh-Hant": "雙魚座" },
+      from: { ja: "奈良県", en: "Nara", "zh-Hant": "奈良縣" },
+      term: { ja: ["2025.10.21–現在"], en: ["2025.10.21–Present"], "zh-Hant": ["2025.10.21–現在"] },
+      days: null
+    }
+  };
+
+  function localizedBasic(value, lang) {
+    if (!value) return "";
+    if (typeof value === "string") return value;
+    return value[lang] || value.ja || "";
+  }
+
+  function jstTodayUtcMs() {
+    const stamp = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tokyo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+    const parts = stamp.split("-").map(Number);
+    return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function takaichiTotalDays() {
+    return Math.floor((jstTodayUtcMs() - Date.UTC(2025, 9, 21)) / 86400000) + 1;
+  }
+
+  function formatTotalDays(n, lang) {
+    const num = Number(n).toLocaleString("en-US");
+    if (lang === "en") return num + " days";
+    if (lang === "zh-Hant") return num + " 天";
+    return num + "日";
+  }
+
+  function basicInfoHtml(pm, L10N) {
+    const info = PM_BASIC[pm];
+    if (!info) return "";
+    const lang = currentLang();
+    const termLines = Array.isArray(info.term) ? info.term : localizedBasic(info.term, lang);
+    const days = info.days == null ? takaichiTotalDays() : info.days;
+    const rows = [
+      [L10N.statusBirth, localizedBasic(info.birth, lang)],
+      [L10N.statusZodiac, localizedBasic(info.zodiac, lang)],
+      [L10N.statusFrom, localizedBasic(info.from, lang)],
+      [L10N.statusTerm, (termLines || []).map((line) => esc(line)).join("<br>")],
+      [L10N.statusDays, formatTotalDays(days, lang)]
+    ];
+    return '<dl class="status-basic">' + rows.map((row, i) => {
+      const value = i === 3 ? row[1] : esc(row[1]);
+      return '<div class="status-basic-row"><dt>' + esc(row[0]) + "</dt><dd>" + value + "</dd></div>";
+    }).join("") + "</dl>";
   }
 
   function renderStatus() {
@@ -974,9 +1057,6 @@
     const homeHtml = home
       ? '<button type="button" class="status-home" data-home-id="' + esc(home.id) + '"><span class="status-home-name">' + esc(home.hotel ? home.name + "（" + home.hotel + "）" : home.name) + '</span><span class="status-home-hearts">♥ ' + (home.pm_counts[state.statusPm] || 0) + "</span></button>"
       : '<div class="status-note">' + esc(L10N.statusHomeEmpty) + "</div>";
-    const foodieHtml = stats.foodie == null
-      ? '<div class="status-foodie-score">—</div><div class="status-note">' + esc(L10N.statusFoodieEmpty) + "</div>"
-      : '<div class="status-foodie-score">' + stats.foodie.toFixed(2) + "</div>";
     const areaHtml = stats.areas.map(([area, n]) =>
       '<div class="status-area-row"><div class="status-area-top"><span>' + esc(area) + "</span><span>♥ " + n + "</span></div></div>"
     ).join("") || '<div class="status-note">—</div>';
@@ -991,8 +1071,7 @@
         '<div><div class="status-hero-name">' + ROMAJI[state.statusPm] + '</div>' +
         '<div class="status-hero-meta">♥ ' + stats.totalVisits + " " + esc(L10N.statusVisits) + " · " + stats.unique + " " + esc(L10N.statusSpots) + "</div></div></div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusHomeBase) + "</div>" + homeHtml + "</div>" +
-      '<div class="status-block"><div class="status-label">' + esc(L10N.statusFoodie) + "</div>" + foodieHtml +
-        '<div class="status-note">' + esc(L10N.statusFoodieNote) + "</div></div>" +
+      '<div class="status-block"><div class="status-label">' + esc(L10N.statusBasic) + "</div>" + basicInfoHtml(state.statusPm, L10N) + "</div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusAreas) + "</div>" + areaHtml + "</div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusCuisine) + "</div>" + cuisineHtml + "</div>";
     const homeBtn = body.querySelector("[data-home-id]");
