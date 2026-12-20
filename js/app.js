@@ -100,8 +100,10 @@
   function popupOptions() {
     const mobile = isMobile();
     const vw = window.innerWidth || 390;
-    const maxW = mobile ? Math.min(300, Math.max(180, vw - 32)) : 360;
-    const minW = mobile ? Math.min(maxW, Math.max(180, vw - 48)) : 290;
+    // Leaflet applies maxWidth/minWidth to .leaflet-popup-content, then writes width+1.
+    // Keep those values viewport-aware so the gold wrapper (content + 14px chrome) still fits.
+    const maxW = mobile ? Math.max(200, Math.min(340, vw - 28)) : 360;
+    const minW = mobile ? Math.max(180, Math.min(280, vw - 36, maxW)) : 290;
     return {
       className: "rpg-popup",
       maxWidth: maxW,
