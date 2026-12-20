@@ -28,8 +28,8 @@ window.PM_I18N = {
     statusFoodie: "グルメ指数", statusFoodieNote: "この首相が訪れた店舗のうち、食べログ評価がある店の平均点です。",
     statusFoodieEmpty: "評価データなし",
     statusAreas: "よく行くエリア", statusCuisine: "料理の好み",
-    onThisDayBtn: "今日は何の日",
-    onThisDayNone: "今日の日付に一致する訪問記録はありません。"
+    tasteTwin: "あなたと一番好みが近い首相：{pm}",
+    tasteTwinStat: "{n}/{total}軒共通"
   },
   "zh-Hant": {
     title: "首相的餐桌",
@@ -59,8 +59,8 @@ window.PM_I18N = {
     statusFoodie: "美食家指數", statusFoodieNote: "此首相造訪過、且有 Tabelog 評分的不重複餐廳平均分數。",
     statusFoodieEmpty: "尚無評分資料",
     statusAreas: "常去區域", statusCuisine: "料理偏好",
-    onThisDayBtn: "往年今日",
-    onThisDayNone: "今天沒有符合日期的造訪紀錄。"
+    tasteTwin: "和你品味最接近的首相：{pm}",
+    tasteTwinStat: "{n}/{total} 家相同"
   },
   "zh-Hans": {
     title: "首相的餐桌",
@@ -90,8 +90,8 @@ window.PM_I18N = {
     statusFoodie: "美食家指数", statusFoodieNote: "该首相访问过、且有 Tabelog 评分的不重复餐馆平均分。",
     statusFoodieEmpty: "暂无评分数据",
     statusAreas: "常去区域", statusCuisine: "菜系偏好",
-    onThisDayBtn: "往年今日",
-    onThisDayNone: "今天没有符合日期的访问记录。"
+    tasteTwin: "和你品味最接近的首相：{pm}",
+    tasteTwinStat: "{n}/{total} 家相同"
   },
   en: {
     title: "Prime Minister's Table",
@@ -121,8 +121,8 @@ window.PM_I18N = {
     statusFoodie: "Foodie Index", statusFoodieNote: "Average Tabelog score across unique restaurants this PM visited that have a rating.",
     statusFoodieEmpty: "No rating data",
     statusAreas: "Top Areas", statusCuisine: "Cuisine Preferences",
-    onThisDayBtn: "On This Day",
-    onThisDayNone: "No visits recorded on today's date."
+    tasteTwin: "PM closest to your taste: {pm}",
+    tasteTwinStat: "{n}/{total} spots in common"
   }
 };
 

@@ -60,14 +60,13 @@
   const state = {
     lang: "ja", pmFilters: new Set(), cuisineFilter: "all", prefectureFilter: "all",
     allStarOnly: false, favOnly: false, hideClosed: false, selectedId: null,
-    searchQuery: "", statusPm: "kishida", onThisDayIndex: 0,
+    searchQuery: "", statusPm: "kishida",
     data: [], filtered: [], favs: loadFavs(), byId: new Map()
   };
 
   let map, clusterGroup;
   let searchTimer = 0;
   let searchComposing = false;
-  let toastTimer = 0;
 
   function attributionText(L10N) {
     const credit = (L10N && L10N.mapCredit) || "首相動静2012-2026";
@@ -112,24 +111,6 @@
       autoPanPaddingTopLeft: mobile ? [8, 12] : [16, 16],
       autoPanPaddingBottomRight: mobile ? [8, 28] : [16, 16]
     };
-  }
-
-  function todayMmDd() {
-    const d = new Date();
-    return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-
-  function visitMmDd(date) {
-    const s = String(date || "");
-    const full = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (full) return full[2] + "-" + full[3];
-    const tail = s.match(/(\d{2})-(\d{2})$/);
-    if (tail && s.length >= 10) return tail[1] + "-" + tail[2];
-    return "";
-  }
-
-  function visitIsToday(date) {
-    return visitMmDd(date) === todayMmDd();
   }
 
   function selectedVisitCount(r) {
@@ -334,12 +315,7 @@
   }
 
   function shownVisitDates(vs) {
-    if (vs.length <= 6) return vs;
-    const today = [];
-    const rest = [];
-    vs.forEach((v) => { (visitIsToday(v.date) ? today : rest).push(v); });
-    const picked = today.concat(rest).slice(0, 6);
-    return vs.filter((v) => picked.indexOf(v) !== -1);
+    return vs.length <= 6 ? vs : vs.slice(0, 6);
   }
 
   function visitorsHtml(r) {
@@ -351,8 +327,7 @@
       const vs = r.visits.filter((v) => v.pm === pm);
       const shown = shownVisitDates(vs);
       const dates = shown.map((v) => {
-        const today = visitIsToday(v.date);
-        return '<span class="vdate' + (today ? " vdate-today" : "") + '" title="' + esc(v.companions || L10N.noCompanions) + '">' + esc(L10N.dateFmt(v.date)) + "</span>";
+        return '<span class="vdate" title="' + esc(v.companions || L10N.noCompanions) + '">' + esc(L10N.dateFmt(v.date)) + "</span>";
       }).join("");
       const more = vs.length > shown.length ? '<span class="vdate vmore">+' + (vs.length - shown.length) + "</span>" : "";
       return '<div class="visitor-row">' +
@@ -447,6 +422,7 @@
     state.prefectureFilter = "all";
     state.allStarOnly = false;
     state.hideClosed = false;
+    state.favOnly = false;
     state.searchQuery = "";
     const search = document.getElementById("search-input");
     if (search) search.value = "";
@@ -498,7 +474,7 @@
       const marker = markerById.get(r.id);
       const popup = marker && marker.getPopup();
       if (popup && popup.isOpen()) {
-        popup.setContent(cardHtml(r));
+        popup.setContent(() => cardHtml(r));
         popup.update();
         wirePopup(popup);
       }
@@ -574,8 +550,6 @@
     if (statusBtn) statusBtn.textContent = L10N.statusBtn;
     const statusTitle = document.getElementById("ui-status-title");
     if (statusTitle) statusTitle.textContent = L10N.statusTitle;
-    const otdBtn = document.getElementById("ui-on-this-day-btn");
-    if (otdBtn) otdBtn.textContent = L10N.onThisDayBtn;
     document.getElementById("ui-legend-title").textContent = L10N.legendTitle;
     document.querySelectorAll("#legend-body .rpg-pin").forEach((pin) => {
       Array.from(pin.childNodes).forEach((n) => {
@@ -777,12 +751,54 @@
       '<div class="ranking-sub"><span>' + esc(r.area || r.hotel || "") + "</span>" + (r.tabelog_rating ? "<span>★ " + r.tabelog_rating.toFixed(2) + "</span>" : "") + "<span>" + pmCount + " PM</span><span>♥ " + r.total_visits + "</span></div></div>";
   }
 
+  function fillTaste(template, values) {
+    return String(template || "").replace(/\{(\w+)\}/g, (_, key) => (values[key] == null ? "" : String(values[key])));
+  }
+
+  function renderTasteTwin(favs) {
+    const banner = document.getElementById("taste-twin");
+    if (!banner) return;
+    if (!favs.length) {
+      banner.innerHTML = "";
+      banner.classList.add("hidden");
+      banner.hidden = true;
+      return;
+    }
+    const L10N = t();
+    const rows = PM_ORDER.map((pm) => {
+      let matchedShops = 0;
+      let matchedVisits = 0;
+      favs.forEach((r) => {
+        const n = (r.pm_counts && r.pm_counts[pm]) || 0;
+        if (n > 0) matchedShops += 1;
+        matchedVisits += n;
+      });
+      return { pm: pm, matchedShops: matchedShops, matchedVisits: matchedVisits };
+    });
+    rows.sort((a, b) => b.matchedShops - a.matchedShops || b.matchedVisits - a.matchedVisits || PM_ORDER.indexOf(a.pm) - PM_ORDER.indexOf(b.pm));
+    const top = rows[0];
+    const tied = rows.filter((row) => row.matchedShops === top.matchedShops && row.matchedVisits === top.matchedVisits);
+    const joiner = state.lang === "en" ? ", " : "・";
+    const names = tied.map((row) => ROMAJI[row.pm]).join(joiner);
+    const labelParts = String(L10N.tasteTwin || "").split("{pm}");
+    banner.hidden = false;
+    banner.classList.remove("hidden");
+    banner.innerHTML =
+      portrait(top.pm, "chip-px") +
+      '<div class="taste-twin-body">' +
+        '<div class="taste-twin-label">' + esc(labelParts[0] || "") + "</div>" +
+        '<div class="taste-twin-name">' + esc(names) + esc(labelParts[1] || "") + "</div>" +
+        '<div class="taste-twin-stat">' + esc(fillTaste(L10N.tasteTwinStat, { n: top.matchedShops, total: favs.length })) + "</div>" +
+      "</div>";
+  }
+
   function renderLists() {
     const L10N = t();
     const rank = document.getElementById("ranking-list");
     rank.innerHTML = state.filtered.slice(0, 50).map((r, i) => listItemHtml(r, i, false)).join("");
     const favList = document.getElementById("fav-list");
     const favs = [...state.favs].map((id) => state.byId.get(id)).filter((r) => r && r.lat != null);
+    renderTasteTwin(favs);
     favList.innerHTML = favs.length ? favs.map((r, i) => listItemHtml(r, i, true)).join("") : '<div class="fav-empty">' + esc(L10N.favEmpty) + "</div>";
     document.querySelectorAll("#ranking-list .ranking-item, #fav-list .ranking-item").forEach((el) => {
       el.addEventListener("click", (e) => {
@@ -881,33 +897,6 @@
     }
   }
 
-  function showToast(message) {
-    const toast = document.getElementById("rpg-toast");
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.remove("hidden");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
-  }
-
-  function restaurantsOnThisDay() {
-    return state.data.filter((r) => r.lat != null && r.lng != null && (r.visits || []).some((v) => visitIsToday(v.date)));
-  }
-
-  function cycleOnThisDay() {
-    const L10N = t();
-    if (isMobile() && document.body.classList.contains("filters-open")) setFiltersOpen(false);
-    const list = restaurantsOnThisDay();
-    if (!list.length) {
-      showToast(L10N.onThisDayNone);
-      return;
-    }
-    const r = list[state.onThisDayIndex % list.length];
-    state.onThisDayIndex = (state.onThisDayIndex + 1) % list.length;
-    hideDrawers();
-    openSpotMaybeReset(r);
-  }
-
   function showDrawer(which) {
     const ranking = document.getElementById("ranking-drawer");
     const fav = document.getElementById("fav-drawer");
@@ -983,8 +972,6 @@
       document.getElementById("status-drawer").classList.add("hidden");
       scheduleMapSize();
     });
-    const otdBtn = document.getElementById("btn-on-this-day");
-    if (otdBtn) otdBtn.addEventListener("click", cycleOnThisDay);
     document.getElementById("btn-fav-only").addEventListener("click", () => { state.favOnly = !state.favOnly; updateMarkers(); });
     document.getElementById("btn-filters").addEventListener("click", () => {
       setFiltersOpen(!document.body.classList.contains("filters-open"));

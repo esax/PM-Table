@@ -757,6 +757,43 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
 .fav-hud-btn { border-color: var(--accent-gold); }
 .fav-toolbar { padding: 8px 8px 0; }
 .fav-empty { padding: 14px 10px; font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.taste-twin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 8px 0;
+  padding: 8px 10px;
+  background: #0d1226;
+  border: 2px solid var(--accent-gold);
+  box-shadow: inset 0 0 0 1px #000, 2px 2px 0 #000;
+}
+.taste-twin.hidden,
+.taste-twin[hidden] { display: none; }
+.taste-twin .px16 {
+  width: 32px;
+  height: 32px;
+  border-width: 1px;
+  box-shadow: none;
+}
+.taste-twin-body { min-width: 0; flex: 1 1 auto; }
+.taste-twin-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.taste-twin-name {
+  margin-top: 2px;
+  font-family: var(--font-num);
+  font-size: 11px;
+  color: #fff6d1;
+  line-height: 1.45;
+}
+.taste-twin-stat {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--accent-gold);
+  line-height: 1.4;
+}
 .ranking-item.sel { border-color: var(--accent-gold); }
 .star-btn.small { width: 24px; height: 24px; font-size: 15px; }
 
@@ -795,13 +832,6 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
 .visitor-count { font-family: var(--font-num); font-size: 9px; color: var(--accent-cyan); margin-left: 4px; }
 .visitor-dates { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 .vdate { font-family: var(--font-num); font-size: 8px; color: var(--accent-gold); background: #161d3d; border: 1px solid #2e3a6b; padding: 2px 4px; line-height: 1.3; }
-.vdate-today {
-  background: #f5c542;
-  color: #101733;
-  border-color: #ffe08a;
-  font-weight: 700;
-  box-shadow: 0 0 0 1px #101733, 0 0 6px rgba(245, 197, 66, 0.85);
-}
 .vmore { color: var(--text-muted); }
 
 /* Leaflet popup -> RPG window */
@@ -1561,7 +1591,7 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
   .splash.is-confirm .splash-flash { animation: none; }
 }
 
-/* ===== PM Status Window + On This Day ===== */
+/* ===== PM Status Window ===== */
 .status-drawer { width: min(360px, calc(100vw - 32px)); }
 #status-drawer { z-index: 1100; }
 .status-tabs {
@@ -1692,19 +1722,6 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
 .status-bar-fill.cdot-meat { background: #8B3A2B; }
 .status-bar-fill.cdot-cafe { background: #6F4E37; }
 .status-bar-fill.cdot-other { background: #64748B; }
-.rpg-toast {
-  position: absolute;
-  left: 50%;
-  bottom: 72px;
-  transform: translateX(-50%);
-  z-index: 1200;
-  padding: 10px 14px;
-  font-size: 14px;
-  line-height: 1.4;
-  max-width: min(420px, calc(100vw - 32px));
-  text-align: center;
-}
-.rpg-toast.hidden { display: none; }
 
 @media (max-width: 768px) {
   .status-drawer {
@@ -1719,5 +1736,7 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     z-index: 1100;
   }
   .status-body { flex: 1 1 auto; }
-  .rpg-toast { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .taste-twin { margin: 8px 10px 0; padding: 10px; }
+  .taste-twin-label { font-size: 13px; }
+  .taste-twin-name { font-size: 12px; }
 }

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261220-2" />
+  <link rel="stylesheet" href="css/style.css?v=20261220-4" />
   <!-- Applies even if a cached style.css predates the splash (mobile Safari). -->
   <style>
     @media (max-width: 768px) and (orientation: portrait) {
@@ -188,7 +188,6 @@
           <button id="btn-fav" class="rpg-btn fav-hud-btn" type="button">★ <span id="ui-fav-btn">お気に入り</span> (<span id="fav-count">0</span>)</button>
           <button id="btn-ranking" class="rpg-btn" type="button">📜 <span id="ui-ranking-btn">名店リスト</span></button>
           <button id="btn-status" class="rpg-btn" type="button"><span id="ui-status-btn">ステータス</span></button>
-          <button id="btn-on-this-day" class="rpg-btn" type="button"><span id="ui-on-this-day-btn">今日は何の日</span></button>
         </div>
         <!-- Pixel-art cuisine icon filter chips -->
         <div class="cuisine-chips" id="cuisine-chips" role="group" aria-label="Cuisine"></div>
@@ -230,6 +229,7 @@
           <span id="ui-fav-title">★ お気に入りの店</span>
           <button id="close-fav" class="rpg-close-btn" aria-label="Close">✕</button>
         </div>
+        <div id="taste-twin" class="taste-twin hidden" hidden></div>
         <div class="fav-toolbar"><button id="btn-fav-only" class="rpg-btn toggle-btn">★ <span id="ui-fav-only">★のみ表示</span></button></div>
         <div id="fav-list" class="ranking-list"></div>
       </aside>
@@ -264,15 +264,14 @@
         <span id="ui-hint-text">地図上のアイコンをクリックすると、首相の訪問回数や食べログ評価を確認できます。星マークをクリックするとお気に入りに登録できます。</span>
       </div>
 
-      <div id="rpg-toast" class="rpg-window rpg-toast hidden" role="status" aria-live="polite"></div>
     </main>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <script src="js/i18n.js?v=20261220-2"></script>
-  <script src="js/portraits.js?v=20261220-2"></script>
+  <script src="js/i18n.js?v=20261220-4"></script>
+  <script src="js/portraits.js?v=20261220-4"></script>
   <script src="js/splash.js?v=20261218-2"></script>
-  <script src="js/app.js?v=20261220-2"></script>
+  <script src="js/app.js?v=20261220-4"></script>
 </body>
 </html>
