@@ -64,38 +64,6 @@ window.PM_I18N = {
     tasteTwin: "和你品味最接近的首相：{pm}",
     tasteTwinStat: "{n}/{total} 家相同"
   },
-  "zh-Hans": {
-    title: "首相的餐桌",
-    splashTitle: "首相的餐桌",
-    mapCredit: "首相动静2012-2026",
-    subtitle: "日本历任首相会食地图 (2012.12–2026.12)",
-    statSpots: "家餐馆", statVisits: "次访问",
-    allPms: "全部首相", allCuisines: "全部菜系",
-    allPrefectures: "按地区筛选", overseasOther: "海外・其他",
-    dotLabels: { chinese: "中华", japanese: "日餐·寿司", western: "西餐（含法餐·意餐）", noodles: "面类", meat: "烤肉牛排", cafe: "咖啡", other: "其他" }, legendTitle: "图例", legendNormal: "普通餐馆（中央圆点颜色＝菜系）", legendClosed: "灰色圆点·虚线框＝已闭店的餐馆", legendLegendary: "名店：访问 10 次以上，或 3 位以上首相访问", legendBadge: "右上红色数字＝访问次数（3 次以上）", legendCluster: "带数字的方块＝多家餐馆聚合（点击放大）", legendClusterLg: "红色聚合＝15 家以上", legendFav: "金色外框＋★＝已收藏",
-    rankingBtn: "常访名店", rankingTitle: "📜 历任首相常访餐馆Top 50",
-    favBtn: "收藏", favTitle: "★ 收藏的餐馆",
-    favOnly: "只看收藏", favEmpty: "还没有收藏。点击弹窗右上角的 ☆ 即可收藏。",
-    starAdd: "加入收藏", starRemove: "取消收藏",
-    partyLabel: "▼ 访问过的首相", closed: "已闭店",
-    tabelogBtn: "Tabelog ↗", tabelogScore: "Tabelog",
-    budgetDinner: "晚", budgetLunch: "午",
-    hintText: "点击地图上的图标，即可查看首相访问的次数、Tabelog评分。点击星星记号可以收藏。",
-    filterBtn: "筛选", filterDone: "关闭", hideClosed: "隐藏闭店",
-    noCompanions: "会食/用餐", areaApprox: "（区域代表坐标）", moreVisits: "另有",
-    dateFmt: (ym) => ym,
-    cuisineWord: "",
-    cuisines: { japanese: "日本料理·和食", sushi: "寿司", meat: "烧肉·牛排·铁板烧", chinese: "中华料理", french: "法餐", italian: "意餐", western: "洋食·西餐", noodles: "面食·荞麦·拉面", cafe: "咖啡厅·酒吧", other: "其他" },
-    statusBtn: "首相属性", statusTitle: "首相属性",
-    statusOpenPm: "打开{pm}的首相属性",
-    statusVisits: "次访问", statusSpots: "家餐馆",
-    statusHomeBase: "根据地", statusHomeEmpty: "暂无访问记录",
-    statusFoodie: "美食家指数", statusFoodieNote: "该首相访问过、且有 Tabelog 评分的不重复餐馆平均分。",
-    statusFoodieEmpty: "暂无评分数据",
-    statusAreas: "常去区域", statusCuisine: "菜系偏好",
-    tasteTwin: "和你品味最接近的首相：{pm}",
-    tasteTwinStat: "{n}/{total} 家相同"
-  },
   en: {
     title: "Prime Minister's Table",
     splashTitle: "PM'S TABLE",
@@ -132,3 +100,64 @@ window.PM_I18N = {
 
 /* PM names are always shown in uppercase Romaji, in every language. */
 window.PM_ROMAJI = { abe: "SHINZO ABE", suga: "YOSHIHIDE SUGA", kishida: "FUMIO KISHIDA", ishiba: "SHIGERU ISHIBA", takaichi: "SANAE TAKAICHI" };
+
+window.PM_SUPPORTED_LANGS = ["ja", "en", "zh-Hant"];
+window.PM_LANG_KEY = "pm_table_lang";
+
+window.PM_normalizeLang = function (raw) {
+  if (raw == null) return "";
+  var s = String(raw).trim();
+  if (!s) return "";
+  var lower = s.toLowerCase().replace(/_/g, "-");
+  if (lower === "ja" || lower.indexOf("ja-") === 0) return "ja";
+  if (lower === "en" || lower.indexOf("en-") === 0) return "en";
+  if (
+    lower === "zh-hant" ||
+    lower.indexOf("zh-hant-") === 0 ||
+    lower === "zh-tw" ||
+    lower === "zh-hk" ||
+    lower === "zh-mo"
+  ) return "zh-Hant";
+  if (
+    lower === "zh-hans" ||
+    lower.indexOf("zh-hans-") === 0 ||
+    lower === "zh-cn" ||
+    lower === "zh-sg" ||
+    lower === "zh" ||
+    lower.indexOf("zh-") === 0 ||
+    lower.indexOf("zh") === 0
+  ) return "zh-Hant";
+  if (window.PM_SUPPORTED_LANGS.indexOf(s) !== -1) return s;
+  return "";
+};
+
+window.PM_detectLang = function () {
+  var stored = "";
+  try {
+    stored = localStorage.getItem(window.PM_LANG_KEY) || localStorage.getItem("lang") || "";
+  } catch (e) {
+    stored = "";
+  }
+  var fromStore = window.PM_normalizeLang(stored);
+  if (fromStore) return fromStore;
+  var candidates = [];
+  try {
+    if (navigator.languages && navigator.languages.length) {
+      for (var i = 0; i < navigator.languages.length; i++) candidates.push(navigator.languages[i]);
+    }
+  } catch (e) { /* ignore */ }
+  try {
+    if (navigator.language) candidates.push(navigator.language);
+  } catch (e) { /* ignore */ }
+  for (var j = 0; j < candidates.length; j++) {
+    var c = String(candidates[j] || "").toLowerCase();
+    if (c.indexOf("zh") === 0) return "zh-Hant";
+  }
+  return "ja";
+};
+
+window.PM_saveLang = function (lang) {
+  var normalized = window.PM_normalizeLang(lang) || "ja";
+  try { localStorage.setItem(window.PM_LANG_KEY, normalized); } catch (e) { /* storage unavailable */ }
+  return normalized;
+};

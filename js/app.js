@@ -324,7 +324,16 @@
     scroller.addEventListener("touchcancel", () => { tracking = false; }, { passive: true });
   }
 
-  const t = () => window.PM_I18N[state.lang] || window.PM_I18N.ja;
+  const SUPPORTED_LANGS = window.PM_SUPPORTED_LANGS || ["ja", "en", "zh-Hant"];
+  function normalizeLang(raw) {
+    if (window.PM_normalizeLang) return window.PM_normalizeLang(raw) || "";
+    if (SUPPORTED_LANGS.indexOf(raw) !== -1) return raw;
+    return "";
+  }
+  function currentLang() {
+    return normalizeLang(state.lang) || "ja";
+  }
+  const t = () => window.PM_I18N[currentLang()] || window.PM_I18N.ja;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hearts = (n) => n <= 5 ? RED_HEART_SVG.repeat(n) : GOLD_HEART_SVG + '<span class="heart-mult">×' + n + "</span>";
   const portrait = (pm, cls) => '<span class="px16-wrap ' + (cls || "") + '" role="img" aria-label="' + ROMAJI[pm] + '">' + PIX[pm] + "</span>";
@@ -577,8 +586,10 @@
 
   /* ---------- HUD ---------- */
   function applyStaticText() {
+    state.lang = currentLang();
     const L10N = t();
     document.documentElement.lang = state.lang;
+    if (window.PM_saveLang) window.PM_saveLang(state.lang);
     document.getElementById("ui-title").textContent = L10N.title;
     document.getElementById("ui-subtitle").textContent = L10N.subtitle;
     const splashTitle = document.getElementById("splash-title");
@@ -1042,7 +1053,7 @@
         openStatusModal(statusTrigger.getAttribute("data-status-pm"));
       }
     });
-    document.querySelectorAll(".lang-btn").forEach((btn) => btn.addEventListener("click", () => { state.lang = btn.dataset.lang; applyStaticText(); }));
+    document.querySelectorAll(".lang-btn").forEach((btn) => btn.addEventListener("click", () => { state.lang = normalizeLang(btn.dataset.lang) || "ja"; applyStaticText(); }));
     document.getElementById("cuisine-select").addEventListener("change", (e) => { state.cuisineFilter = e.target.value; renderCuisineChips(); updateMarkers(); });
     document.getElementById("prefecture-select").addEventListener("change", (e) => {
       state.prefectureFilter = e.target.value;
@@ -1124,13 +1135,23 @@
   }
 
   window.addEventListener("pm-set-lang", (e) => {
-    const lang = e.detail && e.detail.lang;
+    const lang = normalizeLang(e.detail && e.detail.lang);
     if (!lang || !window.PM_I18N[lang] || lang === state.lang) return;
     state.lang = lang;
     applyStaticText();
   });
 
+  function openSplashDrawer() {
+    const action = window.PM_SPLASH_ACTION;
+    if (action !== "ranking" && action !== "fav") return;
+    const which = action === "ranking" ? "ranking" : "fav";
+    const drawer = document.getElementById(which === "ranking" ? "ranking-drawer" : "fav-drawer");
+    if (drawer && drawer.classList.contains("hidden")) showDrawer(which);
+    if (which === "ranking") renderLists();
+  }
+
   window.addEventListener("pm-splash-dismiss", () => {
+    openSplashDrawer();
     if (!map) return;
     map.invalidateSize();
     setTimeout(() => { if (map) map.invalidateSize(); }, 80);
@@ -1138,7 +1159,8 @@
   });
 
   async function boot() {
-    if (window.PM_SPLASH_LANG && window.PM_I18N[window.PM_SPLASH_LANG]) state.lang = window.PM_SPLASH_LANG;
+    const splashLang = normalizeLang(window.PM_SPLASH_LANG) || (window.PM_detectLang && window.PM_detectLang()) || "ja";
+    if (window.PM_I18N[splashLang]) state.lang = splashLang;
     initMap();
     bindEvents();
     syncChrome();
