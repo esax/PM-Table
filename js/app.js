@@ -168,10 +168,48 @@
   }
 
   function hideDrawers() {
-    ["ranking-drawer", "fav-drawer", "status-drawer"].forEach((id) => {
+    ["ranking-drawer", "fav-drawer"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.classList.add("hidden");
     });
+    closeStatusCard();
+  }
+
+  function isStatusCardOpen() {
+    const el = document.getElementById("status-drawer");
+    return !!(el && !el.classList.contains("hidden"));
+  }
+
+  function closeStatusCard() {
+    const status = document.getElementById("status-drawer");
+    const backdrop = document.getElementById("status-backdrop");
+    if (status) status.classList.add("hidden");
+    if (backdrop) {
+      backdrop.classList.add("hidden");
+      backdrop.hidden = true;
+    }
+    document.body.classList.remove("status-open");
+  }
+
+  function openStatusModal(pm) {
+    if (pm && PM_ORDER.includes(pm)) state.statusPm = pm;
+    hideDrawers();
+    const status = document.getElementById("status-drawer");
+    const backdrop = document.getElementById("status-backdrop");
+    if (!status) return;
+    if (backdrop) {
+      backdrop.hidden = false;
+      backdrop.classList.remove("hidden");
+    }
+    status.classList.remove("hidden");
+    document.body.classList.add("status-open");
+    renderStatus();
+    if (isMobile() && document.body.classList.contains("filters-open")) setFiltersOpen(false);
+    else scheduleMapSize();
+  }
+
+  function openStatusCard(pm) {
+    openStatusModal(pm);
   }
 
   function setFiltersOpen(open) {
@@ -320,6 +358,15 @@
     return vs.length <= 6 ? vs : vs.slice(0, 6);
   }
 
+  function pmStatusOpenLabel(pm) {
+    return fillTaste(t().statusOpenPm || "{pm}", { pm: ROMAJI[pm] });
+  }
+
+  function pmStatusTriggerHtml(pm, inner, extraClass) {
+    const label = pmStatusOpenLabel(pm);
+    return '<button type="button" class="pm-status-trigger' + (extraClass ? " " + extraClass : "") + '" data-status-pm="' + pm + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + inner + "</button>";
+  }
+
   function visitorsHtml(r) {
     const L10N = t();
     const pms = PM_ORDER.filter((pm) => (r.pm_counts[pm] || 0) > 0)
@@ -332,10 +379,10 @@
         return '<span class="vdate" title="' + esc(v.companions || L10N.noCompanions) + '">' + esc(L10N.dateFmt(v.date)) + "</span>";
       }).join("");
       const more = vs.length > shown.length ? '<span class="vdate vmore">+' + (vs.length - shown.length) + "</span>" : "";
-      return '<div class="visitor-row">' +
-        portrait(pm) +
+      return '<div class="visitor-row popup-pm-row popup-pm-card">' +
+        pmStatusTriggerHtml(pm, portrait(pm), "pm-status-portrait") +
         '<div class="visitor-body">' +
-          '<div class="visitor-top"><span class="visitor-name">' + ROMAJI[pm] + '</span><span class="visitor-hearts">' + hearts(cnt) + '<span class="visitor-count">(' + cnt + ")</span></span></div>" +
+          '<div class="visitor-top">' + pmStatusTriggerHtml(pm, ROMAJI[pm], "pm-status-name visitor-name") + '<span class="visitor-hearts">' + hearts(cnt) + '<span class="visitor-count">(' + cnt + ")</span></span></div>" +
           '<div class="visitor-dates">' + dates + more + "</div>" +
         "</div></div>";
     }).join("") + "</div>";
@@ -412,6 +459,13 @@
         if (id) toggleFav(id);
       };
     });
+    el.querySelectorAll("[data-status-pm]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openStatusModal(btn.getAttribute("data-status-pm"));
+      };
+    });
     L.DomEvent.disableClickPropagation(el);
     L.DomEvent.disableScrollPropagation(el);
     const scroller = el.querySelector(".leaflet-popup-content");
@@ -468,6 +522,13 @@
     panel.innerHTML = cardHtml(r);
     panel.classList.remove("hidden");
     panel.querySelector(".card-close").onclick = () => { panel.classList.add("hidden"); state.selectedId = null; map.closePopup(); renderLists(); };
+    panel.querySelectorAll("[data-status-pm]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openStatusModal(btn.getAttribute("data-status-pm"));
+      };
+    });
   }
 
   function refreshOpenCards() {
@@ -548,8 +609,6 @@
     document.getElementById("btn-hide-closed").setAttribute("aria-pressed", state.hideClosed ? "true" : "false");
     document.getElementById("btn-fav-mobile").setAttribute("aria-label", L10N.favBtn);
     document.getElementById("btn-ranking-mobile").setAttribute("aria-label", L10N.rankingBtn);
-    const statusBtn = document.getElementById("ui-status-btn");
-    if (statusBtn) statusBtn.textContent = L10N.statusBtn;
     const statusTitle = document.getElementById("ui-status-title");
     if (statusTitle) statusTitle.textContent = L10N.statusTitle;
     document.getElementById("ui-legend-title").textContent = L10N.legendTitle;
@@ -781,15 +840,15 @@
     const top = rows[0];
     const tied = rows.filter((row) => row.matchedShops === top.matchedShops && row.matchedVisits === top.matchedVisits);
     const joiner = state.lang === "en" ? ", " : "・";
-    const names = tied.map((row) => ROMAJI[row.pm]).join(joiner);
+    const names = tied.map((row) => pmStatusTriggerHtml(row.pm, esc(ROMAJI[row.pm]), "pm-status-name taste-twin-pm")).join('<span class="taste-twin-join">' + joiner + "</span>");
     const labelParts = String(L10N.tasteTwin || "").split("{pm}");
     banner.hidden = false;
     banner.classList.remove("hidden");
     banner.innerHTML =
-      portrait(top.pm, "chip-px") +
+      pmStatusTriggerHtml(top.pm, portrait(top.pm, "chip-px"), "pm-status-portrait") +
       '<div class="taste-twin-body">' +
         '<div class="taste-twin-label">' + esc(labelParts[0] || "") + "</div>" +
-        '<div class="taste-twin-name">' + esc(names) + esc(labelParts[1] || "") + "</div>" +
+        '<div class="taste-twin-name">' + names + esc(labelParts[1] || "") + "</div>" +
         '<div class="taste-twin-stat">' + esc(fillTaste(L10N.tasteTwinStat, { n: top.matchedShops, total: favs.length })) + "</div>" +
       "</div>";
   }
@@ -818,6 +877,42 @@
     });
   }
 
+  function shortPrefectureLabel(pref) {
+    if (pref === "東京都") return "東京";
+    if (pref === "大阪府") return "大阪";
+    if (pref === "京都府") return "京都";
+    return pref;
+  }
+
+  function municipalityFromAddressRest(rest) {
+    if (!rest) return "";
+    const gun = rest.match(/^(.+?郡)(.+?[町村])/);
+    if (gun) return gun[1] + gun[2];
+    const muni = rest.match(/^(.+?[市区町村])/);
+    return muni ? muni[1] : "";
+  }
+
+  function deriveAreaFromAddress(address) {
+    const addr = (address || "").trim();
+    if (!addr) return "";
+    for (let i = 0; i < PREFECTURES.length; i++) {
+      const pref = PREFECTURES[i];
+      if (addr.indexOf(pref) !== 0) continue;
+      const city = municipalityFromAddressRest(addr.slice(pref.length));
+      if (city) return shortPrefectureLabel(pref) + "・" + city;
+      return "";
+    }
+    const m = addr.match(/^(.+?[都道府県])([^郡\s]+?[市区町村]|.+?郡.+?[町村])/);
+    if (!m) return "";
+    return shortPrefectureLabel(m[1]) + "・" + m[2];
+  }
+
+  function pmAreaLabel(r) {
+    const area = (r.area || "").trim();
+    if (area && area !== "-" && area !== "—") return area;
+    return deriveAreaFromAddress(r.address);
+  }
+
   function computePmStats(pm) {
     const visited = state.data.filter((r) => (r.pm_counts[pm] || 0) > 0);
     const totalVisits = visited.reduce((acc, r) => acc + (r.pm_counts[pm] || 0), 0);
@@ -832,7 +927,8 @@
     const foodie = rated.length ? rated.reduce((acc, r) => acc + Number(r.tabelog_rating), 0) / rated.length : null;
     const areaCounts = new Map();
     visited.forEach((r) => {
-      const area = (r.area || "").trim() || "—";
+      const area = pmAreaLabel(r);
+      if (!area) return;
       areaCounts.set(area, (areaCounts.get(area) || 0) + (r.pm_counts[pm] || 0));
     });
     const areas = [...areaCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
@@ -892,7 +988,7 @@
     if (homeBtn) {
       homeBtn.onclick = () => {
         const r = state.byId.get(homeBtn.getAttribute("data-home-id"));
-        document.getElementById("status-drawer").classList.add("hidden");
+        closeStatusCard();
         openSpotMaybeReset(r);
         scheduleMapSize();
       };
@@ -902,8 +998,7 @@
   function showDrawer(which) {
     const ranking = document.getElementById("ranking-drawer");
     const fav = document.getElementById("fav-drawer");
-    const status = document.getElementById("status-drawer");
-    const mapWhich = { ranking: ranking, fav: fav, status: status };
+    const mapWhich = { ranking: ranking, fav: fav };
     const target = mapWhich[which];
     if (!target) return;
     const opening = target.classList.contains("hidden");
@@ -911,7 +1006,6 @@
     if (opening) {
       target.classList.remove("hidden");
       if (which === "fav") renderLists();
-      if (which === "status") renderStatus();
     }
     if (isMobile() && document.body.classList.contains("filters-open")) setFiltersOpen(false);
     else scheduleMapSize();
@@ -940,7 +1034,13 @@
   function bindEvents() {
     document.addEventListener("click", (e) => {
       const sb = e.target.closest("[data-star-id]");
-      if (sb) { e.preventDefault(); e.stopPropagation(); toggleFav(sb.dataset.starId); }
+      if (sb) { e.preventDefault(); e.stopPropagation(); toggleFav(sb.dataset.starId); return; }
+      const statusTrigger = e.target.closest("[data-status-pm]");
+      if (statusTrigger) {
+        e.preventDefault();
+        e.stopPropagation();
+        openStatusModal(statusTrigger.getAttribute("data-status-pm"));
+      }
     });
     document.querySelectorAll(".lang-btn").forEach((btn) => btn.addEventListener("click", () => { state.lang = btn.dataset.lang; applyStaticText(); }));
     document.getElementById("cuisine-select").addEventListener("change", (e) => { state.cuisineFilter = e.target.value; renderCuisineChips(); updateMarkers(); });
@@ -967,11 +1067,14 @@
       document.getElementById("fav-drawer").classList.add("hidden");
       scheduleMapSize();
     });
-    const statusBtn = document.getElementById("btn-status");
-    if (statusBtn) statusBtn.addEventListener("click", () => showDrawer("status"));
     const closeStatus = document.getElementById("close-status");
     if (closeStatus) closeStatus.addEventListener("click", () => {
-      document.getElementById("status-drawer").classList.add("hidden");
+      closeStatusCard();
+      scheduleMapSize();
+    });
+    const statusBackdrop = document.getElementById("status-backdrop");
+    if (statusBackdrop) statusBackdrop.addEventListener("click", () => {
+      closeStatusCard();
       scheduleMapSize();
     });
     document.getElementById("btn-fav-only").addEventListener("click", () => { state.favOnly = !state.favOnly; updateMarkers(); });
@@ -981,7 +1084,13 @@
     document.getElementById("btn-filter-done").addEventListener("click", () => setFiltersOpen(false));
     document.getElementById("filter-backdrop").addEventListener("click", () => setFiltersOpen(false));
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.body.classList.contains("filters-open")) setFiltersOpen(false);
+      if (e.key !== "Escape") return;
+      if (isStatusCardOpen()) {
+        closeStatusCard();
+        scheduleMapSize();
+        return;
+      }
+      if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
     });
     document.getElementById("legend-toggle").addEventListener("click", () => {
       const box = document.getElementById("map-legend");
@@ -998,6 +1107,11 @@
       const scroller = el.querySelector(".ranking-list, .status-body");
       enableTouchScroll(scroller);
     });
+    const statusBackdropEl = document.getElementById("status-backdrop");
+    if (statusBackdropEl) {
+      L.DomEvent.disableClickPropagation(statusBackdropEl);
+      L.DomEvent.disableScrollPropagation(statusBackdropEl);
+    }
     bindSearchInput();
     window.addEventListener("resize", onLayoutChange);
     window.addEventListener("orientationchange", onLayoutChange);
