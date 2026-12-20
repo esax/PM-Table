@@ -1563,6 +1563,7 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
 
 /* ===== PM Status Window + On This Day ===== */
 .status-drawer { width: min(360px, calc(100vw - 32px)); }
+#status-drawer { z-index: 1100; }
 .status-tabs {
   display: flex;
   flex-wrap: wrap;
