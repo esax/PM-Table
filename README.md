@@ -16,7 +16,7 @@ Published from this repository by GitHub Pages (Actions). No build step.
 
 ## Data
 
-- **官邸ログ** — official Prime Minister's Office dinner logs (dates, companions, venues)
+- **首相動静** — official Prime Minister's Office dinner logs (dates, companions, venues)
 - **食べログ** — Tabelog scores and restaurant pages
 
 ## Local preview
