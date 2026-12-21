@@ -365,6 +365,18 @@ html, body {
   padding: 1px 6px;
   flex-shrink: 0;
 }
+.badge-closed.list-closed {
+  display: inline-block;
+  margin-left: 6px;
+  background: #c62828;
+  border: 0;
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 1px 5px;
+  vertical-align: middle;
+  letter-spacing: 0.02em;
+}
 
 .badge-closed.hidden { display: none; }
 
@@ -711,6 +723,10 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
   color: #fff6d1;
   line-height: 1.4;
   min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 0;
 }
 .ranking-visits {
   font-size: 12px;
@@ -756,7 +772,27 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
 
 .fav-hud-btn { border-color: var(--accent-gold); }
 .fav-toolbar { padding: 8px 8px 0; }
-.fav-empty { padding: 14px 10px; font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.fav-toolbar[hidden],
+#btn-fav-only[hidden] { display: none; }
+.fav-empty {
+  padding: 14px 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fav-empty p { margin: 0; }
+.fav-view-map {
+  align-self: stretch;
+  border-color: var(--accent-gold);
+  color: #fff6d1;
+  background: #3a290e;
+  box-shadow: 2px 2px 0 #000;
+  padding: 10px 12px;
+  font-size: 14px;
+}
 .taste-twin {
   display: flex;
   align-items: center;
@@ -824,6 +860,20 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
   text-underline-offset: 2px;
   text-shadow: 0 0 8px rgba(245, 197, 66, 0.55);
 }
+.pm-status-info {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--accent-gold);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+  animation: status-info-pulse 1.6s ease-in-out infinite;
+}
+@keyframes status-info-pulse {
+  0%, 100% { opacity: 0.4; text-shadow: none; }
+  50% { opacity: 1; text-shadow: 0 0 8px rgba(245, 197, 66, 0.9); }
+}
 .pm-status-trigger:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
@@ -872,9 +922,21 @@ a.rpg-btn.popup-tabelog-btn .tabelog-star {
 .visitor-count { font-family: var(--font-num); font-size: 9px; color: var(--accent-cyan); margin-left: 4px; }
 .visitor-dates { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 .vdate { font-family: var(--font-num); font-size: 8px; color: var(--accent-gold); background: #161d3d; border: 1px solid #2e3a6b; padding: 2px 4px; line-height: 1.3; }
-.vmore { color: var(--text-muted); }
+.vmore {
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-num);
+}
+.vmore:hover,
+.vmore:focus-visible {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
 
 /* Leaflet popup -> RPG window */
+.leaflet-popup-pane { z-index: 1100; }
 .leaflet-popup.rpg-popup .leaflet-popup-content-wrapper {
   background: rgba(16, 21, 44, 0.97); color: var(--text-main);
   border: 3px solid var(--border-ivory); border-radius: 0;
@@ -1322,6 +1384,11 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
 
 .splash.is-dismissed { display: none !important; }
 
+.splash-bg-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
 .splash-bg {
   position: absolute;
   inset: 0;
@@ -1335,10 +1402,6 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
   user-select: none;
   -webkit-user-drag: none;
 }
-
-.splash-bg-mobile { display: none; }
-.splash.is-mobile .splash-bg-pc { display: none; }
-.splash.is-mobile .splash-bg-mobile { display: block; }
 
 .splash-fx {
   position: absolute;
@@ -1662,7 +1725,7 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
   .splash-footer { gap: 10px; }
 }
 
-/* iPhone portrait: do not let #splash-bg-pc (1280×720) lay out at intrinsic size. */
+/* iPhone portrait: keep the splash art filling the viewport. */
 @media (max-width: 768px) and (orientation: portrait) {
   .splash {
     inset: 0;
@@ -1671,8 +1734,8 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
     overflow: hidden;
   }
 
-  .splash-bg-pc { display: none; }
-  .splash-bg-mobile {
+  .splash-bg-picture,
+  .splash-bg {
     display: block;
     width: 100%;
     height: 100%;
@@ -1741,6 +1804,7 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
   .splash { transition: none; }
   .splash-cursor { animation: none; }
   .splash.is-confirm .splash-flash { animation: none; }
+  .pm-status-info { animation: none; opacity: 0.95; }
 }
 
 /* ===== PM Status Card overlay ===== */
@@ -1771,6 +1835,12 @@ body.status-open .leaflet-control-zoom,
 body.status-open .leaflet-top,
 body.status-open .leaflet-bottom {
   visibility: hidden;
+}
+@media (max-width: 768px) {
+  #map.popup-open .leaflet-control-zoom,
+  #map.popup-open .leaflet-top.leaflet-left {
+    display: none;
+  }
 }
 .status-tabs {
   display: flex;
@@ -1863,6 +1933,10 @@ body.status-open .leaflet-bottom {
   cursor: pointer;
 }
 .status-home:hover { border-color: var(--accent-gold); }
+.status-home-static {
+  cursor: default;
+}
+.status-home-static:hover { border-color: #485482; }
 .status-home-name { color: #fff6d1; display: block; line-height: 1.4; }
 .status-home-hearts { color: var(--accent-red); font-size: 12px; }
 .status-basic {

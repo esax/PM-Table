@@ -67,6 +67,7 @@
   let map, clusterGroup;
   let searchTimer = 0;
   let searchComposing = false;
+  const expandedVisitKeys = new Set();
 
   function attributionText(L10N) {
     const credit = (L10N && L10N.mapCredit) || "首相動静2012-2026";
@@ -353,7 +354,15 @@
       }
     });
     map.addLayer(clusterGroup);
-    map.on("popupopen", (e) => wirePopup(e.popup));
+    map.on("popupopen", (e) => {
+      wirePopup(e.popup);
+      const mapEl = document.getElementById("map");
+      if (mapEl && isMobile()) mapEl.classList.add("popup-open");
+    });
+    map.on("popupclose", () => {
+      const mapEl = document.getElementById("map");
+      if (mapEl) mapEl.classList.remove("popup-open");
+    });
   }
 
   /* ---------- Shared RPG card (used by the map popup AND the side panel) ---------- */
@@ -376,6 +385,10 @@
     return '<button type="button" class="pm-status-trigger' + (extraClass ? " " + extraClass : "") + '" data-status-pm="' + pm + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + inner + "</button>";
   }
 
+  function visitExpandKey(rid, pm) {
+    return rid + ":" + pm;
+  }
+
   function visitorsHtml(r) {
     const L10N = t();
     const pms = PM_ORDER.filter((pm) => (r.pm_counts[pm] || 0) > 0)
@@ -383,18 +396,34 @@
     return '<div class="visitor-list">' + pms.map((pm) => {
       const cnt = r.pm_counts[pm];
       const vs = r.visits.filter((v) => v.pm === pm);
-      const shown = shownVisitDates(vs);
+      const expanded = expandedVisitKeys.has(visitExpandKey(r.id, pm));
+      const shown = expanded ? vs : shownVisitDates(vs);
       const dates = shown.map((v) => {
-        return '<span class="vdate" title="' + esc(v.companions || L10N.noCompanions) + '">' + esc(L10N.dateFmt(v.date)) + "</span>";
+        return '<span class="vdate">' + esc(L10N.dateFmt(v.date)) + "</span>";
       }).join("");
-      const more = vs.length > shown.length ? '<span class="vdate vmore">+' + (vs.length - shown.length) + "</span>" : "";
+      const more = (!expanded && vs.length > shown.length)
+        ? '<button type="button" class="vdate vmore" data-expand-visits="' + esc(r.id) + '" data-expand-pm="' + pm + '" aria-expanded="false" aria-label="+' + (vs.length - shown.length) + '">+' + (vs.length - shown.length) + "</button>"
+        : "";
+      const nameHtml = ROMAJI[pm] + '<span class="pm-status-info" aria-hidden="true">ⓘ</span>';
       return '<div class="visitor-row popup-pm-row popup-pm-card">' +
         pmStatusTriggerHtml(pm, portrait(pm), "pm-status-portrait") +
         '<div class="visitor-body">' +
-          '<div class="visitor-top">' + pmStatusTriggerHtml(pm, ROMAJI[pm], "pm-status-name visitor-name") + '<span class="visitor-hearts">' + hearts(cnt) + '<span class="visitor-count">(' + cnt + ")</span></span></div>" +
+          '<div class="visitor-top">' + pmStatusTriggerHtml(pm, nameHtml, "pm-status-name visitor-name") + '<span class="visitor-hearts">' + hearts(cnt) + '<span class="visitor-count">(' + cnt + ")</span></span></div>" +
           '<div class="visitor-dates">' + dates + more + "</div>" +
         "</div></div>";
     }).join("") + "</div>";
+  }
+
+  function bindVisitExpand(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-expand-visits]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        expandedVisitKeys.add(visitExpandKey(btn.getAttribute("data-expand-visits"), btn.getAttribute("data-expand-pm")));
+        refreshOpenCards();
+      };
+    });
   }
 
   function priceMeterHtml(r) {
@@ -475,6 +504,7 @@
         openStatusModal(btn.getAttribute("data-status-pm"));
       };
     });
+    bindVisitExpand(el);
     L.DomEvent.disableClickPropagation(el);
     L.DomEvent.disableScrollPropagation(el);
     const scroller = el.querySelector(".leaflet-popup-content");
@@ -538,6 +568,7 @@
         openStatusModal(btn.getAttribute("data-status-pm"));
       };
     });
+    bindVisitExpand(panel);
   }
 
   function refreshOpenCards() {
@@ -816,9 +847,11 @@
   }
 
   function listItemHtml(r, i, withUnstar) {
+    const L10N = t();
     const pmCount = Object.keys(r.pm_counts).length;
+    const closedBadge = r.closed ? '<span class="badge-closed list-closed">' + esc(L10N.closed) + "</span>" : "";
     return '<div class="ranking-item' + (state.selectedId === r.id ? " sel" : "") + '" data-id="' + r.id + '">' +
-      '<div class="ranking-item-top"><span class="ranking-name">' + (i + 1) + ". " + esc(r.name) + (r.hotel ? "（" + esc(r.hotel) + "）" : "") + '</span>' +
+      '<div class="ranking-item-top"><span class="ranking-name">' + (i + 1) + ". " + esc(r.name) + (r.hotel ? "（" + esc(r.hotel) + "）" : "") + closedBadge + '</span>' +
       (withUnstar ? '<button type="button" class="star-btn on small" data-star-id="' + r.id + '">★</button>' : '<span class="ranking-visits">♥ ' + r.total_visits + "</span>") + "</div>" +
       '<div class="ranking-sub"><span>' + esc(r.area || r.hotel || "") + "</span>" + (r.tabelog_rating ? "<span>★ " + r.tabelog_rating.toFixed(2) + "</span>" : "") + "<span>" + pmCount + " PM</span><span>♥ " + r.total_visits + "</span></div></div>";
   }
@@ -871,7 +904,25 @@
     const favList = document.getElementById("fav-list");
     const favs = [...state.favs].map((id) => state.byId.get(id)).filter((r) => r && r.lat != null);
     renderTasteTwin(favs);
-    favList.innerHTML = favs.length ? favs.map((r, i) => listItemHtml(r, i, true)).join("") : '<div class="fav-empty">' + esc(L10N.favEmpty) + "</div>";
+    const favToolbar = document.querySelector("#fav-drawer .fav-toolbar");
+    const favOnlyBtn = document.getElementById("btn-fav-only");
+    if (favToolbar) favToolbar.hidden = favs.length === 0;
+    if (favOnlyBtn) favOnlyBtn.hidden = favs.length === 0;
+    if (!favs.length && state.favOnly) {
+      state.favOnly = false;
+      updateMarkers();
+      return;
+    }
+    favList.innerHTML = favs.length
+      ? favs.map((r, i) => listItemHtml(r, i, true)).join("")
+      : '<div class="fav-empty"><p>' + esc(L10N.favEmpty) + '</p><button type="button" class="rpg-btn fav-view-map" id="btn-fav-view-map">' + esc(L10N.favViewMap) + "</button></div>";
+    const viewMapBtn = document.getElementById("btn-fav-view-map");
+    if (viewMapBtn) {
+      viewMapBtn.onclick = () => {
+        hideDrawers();
+        scheduleMapSize();
+      };
+    }
     document.querySelectorAll("#ranking-list .ranking-item, #fav-list .ranking-item").forEach((el) => {
       el.addEventListener("click", (e) => {
         if (e.target.closest("[data-star-id]")) return;
@@ -1054,9 +1105,11 @@
     });
     const stats = computePmStats(state.statusPm);
     const home = stats.home;
-    const homeHtml = home
-      ? '<button type="button" class="status-home" data-home-id="' + esc(home.id) + '"><span class="status-home-name">' + esc(home.hotel ? home.name + "（" + home.hotel + "）" : home.name) + '</span><span class="status-home-hearts">♥ ' + (home.pm_counts[state.statusPm] || 0) + "</span></button>"
-      : '<div class="status-note">' + esc(L10N.statusHomeEmpty) + "</div>";
+    const homeHtml = state.statusPm === "takaichi"
+      ? '<div class="status-home status-home-static"><span class="status-home-name">' + esc(L10N.statusHomeResidence) + "</span></div>"
+      : home
+        ? '<button type="button" class="status-home" data-home-id="' + esc(home.id) + '"><span class="status-home-name">' + esc(home.hotel ? home.name + "（" + home.hotel + "）" : home.name) + '</span><span class="status-home-hearts">♥ ' + (home.pm_counts[state.statusPm] || 0) + "</span></button>"
+        : '<div class="status-note">' + esc(L10N.statusHomeEmpty) + "</div>";
     const areaHtml = stats.areas.map(([area, n]) =>
       '<div class="status-area-row"><div class="status-area-top"><span>' + esc(area) + "</span><span>♥ " + n + "</span></div></div>"
     ).join("") || '<div class="status-note">—</div>';
@@ -1066,8 +1119,13 @@
       return '<div class="status-cuisine-row"><div class="status-cuisine-top"><span>' + cuisineDot(key, "chip") + " " + esc(label) + "</span><span>" + pct + "%</span></div>" +
         '<div class="status-bar-track"><div class="status-bar-fill cdot-' + key + '" style="width:' + pct + '%"></div></div></div>';
     }).join("") || '<div class="status-note">—</div>';
-    const diningNote = state.statusPm === "takaichi" && L10N.statusDiningNote
-      ? '<p class="status-dining-note">' + esc(L10N.statusDiningNote) + "</p>"
+    const statusNoteText = state.statusPm === "takaichi"
+      ? L10N.statusDiningNote
+      : state.statusPm === "abe"
+        ? L10N.statusAbeNote
+        : "";
+    const diningNote = statusNoteText
+      ? '<p class="status-dining-note">' + esc(statusNoteText) + "</p>"
       : "";
     body.innerHTML =
       '<div class="status-hero">' + portrait(state.statusPm) +
