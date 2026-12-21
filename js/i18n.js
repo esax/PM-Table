@@ -59,7 +59,7 @@ window.PM_I18N = {
     partyLabel: "▼ 造訪過的首相", closed: "歇業",
     tabelogBtn: "Tabelog ↗", tabelogScore: "Tabelog",
     budgetDinner: "晚", budgetLunch: "午",
-    hintText: "點擊地圖上的圖標，即可查看首相造訪的次數、Tabelog評分。按下星星記號可以收藏。按下首相的頭像或名字即可查看首相屬性。",
+    hintText: "點擊地圖上的圖標，即可查看首相造訪的次數、Tabelog評分。點擊 ☆ 可加入收藏；點擊首相頭像/名字可查看屬性。",
     filterBtn: "篩選", filterDone: "關閉", hideClosed: "隱藏歇業",
     noCompanions: "會食／用餐", areaApprox: "（區域代表座標）", moreVisits: "另有",
     dateFmt: (ym) => ym,
