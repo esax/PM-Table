@@ -3,18 +3,20 @@
   const splash = document.getElementById("splash");
   if (!splash) return;
 
-  const imgPc = document.getElementById("splash-bg-pc");
-  const imgMobile = document.getElementById("splash-bg-mobile");
+  const imgBg = document.getElementById("splash-bg");
   const canvas = document.getElementById("splash-fx");
   const enterBtn = document.getElementById("splash-enter");
   const ctx = canvas.getContext("2d", { alpha: true });
   const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  /* Keep this test identical to the inline script in index.html. */
+  /* Match the picture source breakpoint: mobile art at max-width 768px. */
   function useMobileArt() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    return h > w || (w <= 768 && h >= w);
+    if (imgBg) {
+      const src = imgBg.currentSrc || imgBg.src || "";
+      if (src.indexOf("splash_bg_mobile") !== -1) return true;
+      if (imgBg.naturalWidth && imgBg.naturalHeight && imgBg.naturalHeight > imgBg.naturalWidth) return true;
+    }
+    return window.matchMedia("(max-width: 768px)").matches;
   }
 
   const FX = {
@@ -92,7 +94,7 @@
     const cw = splash.clientWidth;
     const ch = splash.clientHeight;
     if (!cw || !ch) return;
-    const img = mobile ? imgMobile : imgPc;
+    const img = imgBg;
     const nw = (img && img.naturalWidth) || (mobile ? 720 : 1280);
     const nh = (img && img.naturalHeight) || (mobile ? 1280 : 720);
     const scale = Math.max(cw / nw, ch / nh);
@@ -378,10 +380,9 @@
   });
   window.addEventListener("keydown", onKey, true);
 
-  [imgPc, imgMobile].forEach((img) => {
-    if (!img || img.complete) return;
-    img.addEventListener("load", () => { if (active) onResize(); });
-  });
+  if (imgBg && !imgBg.complete) {
+    imgBg.addEventListener("load", () => { if (active) onResize(); });
+  }
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onResize);
   if (window.ResizeObserver) {
