@@ -1066,12 +1066,15 @@
       return '<div class="status-cuisine-row"><div class="status-cuisine-top"><span>' + cuisineDot(key, "chip") + " " + esc(label) + "</span><span>" + pct + "%</span></div>" +
         '<div class="status-bar-track"><div class="status-bar-fill cdot-' + key + '" style="width:' + pct + '%"></div></div></div>';
     }).join("") || '<div class="status-note">—</div>';
+    const diningNote = state.statusPm === "takaichi" && L10N.statusDiningNote
+      ? '<p class="status-dining-note">' + esc(L10N.statusDiningNote) + "</p>"
+      : "";
     body.innerHTML =
       '<div class="status-hero">' + portrait(state.statusPm) +
         '<div><div class="status-hero-name">' + ROMAJI[state.statusPm] + '</div>' +
         '<div class="status-hero-meta">♥ ' + stats.totalVisits + " " + esc(L10N.statusVisits) + " · " + stats.unique + " " + esc(L10N.statusSpots) + "</div></div></div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusHomeBase) + "</div>" + homeHtml + "</div>" +
-      '<div class="status-block"><div class="status-label">' + esc(L10N.statusBasic) + "</div>" + basicInfoHtml(state.statusPm, L10N) + "</div>" +
+      '<div class="status-block"><div class="status-label">' + esc(L10N.statusBasic) + "</div>" + basicInfoHtml(state.statusPm, L10N) + diningNote + "</div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusAreas) + "</div>" + areaHtml + "</div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusCuisine) + "</div>" + cuisineHtml + "</div>";
     const homeBtn = body.querySelector("[data-home-id]");

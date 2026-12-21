@@ -28,6 +28,7 @@ window.PM_I18N = {
     statusHomeBase: "本拠地", statusHomeEmpty: "訪問記録がありません",
     statusBasic: "基本情報",
     statusBirth: "生年月日", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計日数",
+    statusDiningNote: "※ 高市首相は公邸での会食が中心で外食が少ない傾向",
     statusAreas: "よく行くエリア", statusCuisine: "料理の好み",
     tasteTwin: "あなたと一番好みが近い首相：{pm}",
     tasteTwinStat: "{n}/{total}軒共通"
@@ -60,6 +61,7 @@ window.PM_I18N = {
     statusHomeBase: "根據地", statusHomeEmpty: "尚無造訪紀錄",
     statusBasic: "基本資訊",
     statusBirth: "出生日期", statusZodiac: "星座", statusFrom: "出身地", statusTerm: "在任期間", statusDays: "合計天數",
+    statusDiningNote: "※ 高市首相多於公邸會食，外出用餐相對較少",
     statusAreas: "常去區域", statusCuisine: "料理偏好",
     tasteTwin: "和你品味最接近的首相：{pm}",
     tasteTwinStat: "{n}/{total} 家相同"
@@ -92,6 +94,7 @@ window.PM_I18N = {
     statusHomeBase: "Home Base", statusHomeEmpty: "No visits recorded",
     statusBasic: "Basic Info",
     statusBirth: "Born", statusZodiac: "Zodiac", statusFrom: "From", statusTerm: "In Office", statusDays: "Total Days",
+    statusDiningNote: "Note: PM Takaichi tends to dine out rarely, hosting most dinners at the Official Residence.",
     statusAreas: "Top Areas", statusCuisine: "Cuisine Preferences",
     tasteTwin: "PM closest to your taste: {pm}",
     tasteTwinStat: "{n}/{total} spots in common"
