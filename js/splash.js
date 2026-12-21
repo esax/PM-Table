@@ -77,6 +77,7 @@
     });
     document.documentElement.lang = lang;
     window.PM_SPLASH_LANG = lang;
+    if (window.PM_applyI18n) window.PM_applyI18n(lang);
   }
 
   function flicker(t, seed) {

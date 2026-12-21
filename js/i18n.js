@@ -3,6 +3,10 @@ window.PM_I18N = {
   ja: {
     title: "総理の食卓",
     splashTitle: "総理の食卓",
+    splashEnter: "▶ マップ",
+    splashTop50: "名店TOP50",
+    splashMyList: "★ お気に入り",
+    splashDisclaimer: "※ 公開報道（首相動静）をもとに作成した非公式マップです。特定の政党・人物を支持または批判するものではありません。",
     mapCredit: "首相動静2012-2026",
     subtitle: "歴代首相の会食マップ (2012.12–2026.12)",
     statSpots: "店舗", statVisits: "回訪問",
@@ -39,6 +43,10 @@ window.PM_I18N = {
   "zh-Hant": {
     title: "首相的餐桌",
     splashTitle: "首相的餐桌",
+    splashEnter: "▶ 地圖",
+    splashTop50: "名店TOP50",
+    splashMyList: "★ 我的收藏",
+    splashDisclaimer: "※ 本站為依據公開報導（首相動靜）製作之非官方地圖，無任何政治立場或背書。",
     mapCredit: "首相動静2012-2026",
     subtitle: "日本歷任首相會食地圖 (2012.12–2026.12)",
     statSpots: "間餐廳", statVisits: "次造訪",
@@ -75,6 +83,10 @@ window.PM_I18N = {
   en: {
     title: "Prime Minister's Table",
     splashTitle: "PM'S TABLE",
+    splashEnter: "▶ MAP",
+    splashTop50: "TOP 50",
+    splashMyList: "★ MY LIST",
+    splashDisclaimer: "Note: Unofficial map compiled from public PM daily schedule reports. Not affiliated with or endorsing any political party or figure.",
     mapCredit: "首相動静2012-2026",
     subtitle: "Japanese PM Dining Quest Map (2012.12–2026.12)",
     statSpots: "Spots", statVisits: "Visits",
@@ -152,20 +164,19 @@ window.PM_detectLang = function () {
   }
   var fromStore = window.PM_normalizeLang(stored);
   if (fromStore) return fromStore;
-  var candidates = [];
-  try {
-    if (navigator.languages && navigator.languages.length) {
-      for (var i = 0; i < navigator.languages.length; i++) candidates.push(navigator.languages[i]);
-    }
-  } catch (e) { /* ignore */ }
-  try {
-    if (navigator.language) candidates.push(navigator.language);
-  } catch (e) { /* ignore */ }
-  for (var j = 0; j < candidates.length; j++) {
-    var c = String(candidates[j] || "").toLowerCase();
-    if (c.indexOf("zh") === 0) return "zh-Hant";
-  }
   return "ja";
+};
+
+window.PM_applyI18n = function (lang) {
+  var normalized = window.PM_normalizeLang(lang) || "ja";
+  var pack = (window.PM_I18N && (window.PM_I18N[normalized] || window.PM_I18N.ja)) || {};
+  var nodes = document.querySelectorAll("[data-i18n]");
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    var key = el.getAttribute("data-i18n");
+    if (key && pack[key] != null) el.textContent = pack[key];
+  }
+  return normalized;
 };
 
 window.PM_saveLang = function (lang) {
