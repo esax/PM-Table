@@ -628,6 +628,7 @@
       splashTitle.textContent = L10N.splashTitle || L10N.title;
       splashTitle.classList.toggle("is-latin", state.lang === "en");
     }
+    if (window.PM_applyI18n) window.PM_applyI18n(state.lang);
     document.querySelectorAll(".splash-lang-btn").forEach((b) => {
       const on = b.dataset.lang === state.lang;
       b.classList.toggle("active", on);
