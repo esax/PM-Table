@@ -1033,13 +1033,13 @@ img.px32 { image-rendering: pixelated; image-rendering: crisp-edges; object-fit:
 
 /* ===== Cuisine color dots ===== */
 .cdot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f4e8c1; box-shadow: 1px 1px 0 #000; flex-shrink: 0; box-sizing: border-box; vertical-align: middle; }
-.cdot-chinese { background: #7B1E3A; }
+.cdot-chinese { background: #DC2626; }
 .cdot-japanese { background: #F4A7B9; }
-.cdot-western { background: #1B4D3E; }
-.cdot-noodles { background: #EAB308; }
-.cdot-meat { background: #8B3A2B; }
-.cdot-cafe { background: #6F4E37; }
-.cdot-other { background: #64748B; }
+.cdot-western { background: #3B82F6; }
+.cdot-noodles { background: #FACC15; }
+.cdot-meat { background: #EA580C; }
+.cdot-cafe { background: #22C55E; }
+.cdot-other { background: #A855F7; }
 .cdot-closed { background: #6B7280; border: 2px dashed #d1d5db; box-shadow: none; width: 12px; height: 12px; }
 .cdot-chip, .cdot-badge { width: 13px; height: 13px; box-shadow: none; border-width: 1px; }
 .cdot-lg { width: 18px; height: 18px; }
@@ -2010,13 +2010,13 @@ body.status-open .leaflet-bottom {
   height: 100%;
   min-width: 0;
 }
-.status-bar-fill.cdot-chinese { background: #7B1E3A; }
+.status-bar-fill.cdot-chinese { background: #DC2626; }
 .status-bar-fill.cdot-japanese { background: #F4A7B9; }
-.status-bar-fill.cdot-western { background: #1B4D3E; }
-.status-bar-fill.cdot-noodles { background: #EAB308; }
-.status-bar-fill.cdot-meat { background: #8B3A2B; }
-.status-bar-fill.cdot-cafe { background: #6F4E37; }
-.status-bar-fill.cdot-other { background: #64748B; }
+.status-bar-fill.cdot-western { background: #3B82F6; }
+.status-bar-fill.cdot-noodles { background: #FACC15; }
+.status-bar-fill.cdot-meat { background: #EA580C; }
+.status-bar-fill.cdot-cafe { background: #22C55E; }
+.status-bar-fill.cdot-other { background: #A855F7; }
 
 @media (max-width: 768px) {
   .status-drawer,
