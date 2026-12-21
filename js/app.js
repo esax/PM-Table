@@ -1135,6 +1135,7 @@
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusBasic) + "</div>" + basicInfoHtml(state.statusPm, L10N) + diningNote + "</div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusAreas) + "</div>" + areaHtml + "</div>" +
       '<div class="status-block"><div class="status-label">' + esc(L10N.statusCuisine) + "</div>" + cuisineHtml + "</div>";
+    body.scrollTop = 0;
     const homeBtn = body.querySelector("[data-home-id]");
     if (homeBtn) {
       homeBtn.onclick = () => {
