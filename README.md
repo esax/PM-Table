@@ -17,7 +17,7 @@ Published from this repository by GitHub Pages (Actions). No build step.
 ## Data
 
 - **首相動静** — official Prime Minister's Office dinner logs (dates, companions, venues)
-- **官邸ログ kanteilog.com / 各社首相動静** — structured daily logs used for the Noda records
+- **官邸ログ / 各社首相動静** — structured daily logs used for the Noda records
 - **食べログ** — Tabelog scores and restaurant pages
 
 ## Local preview
