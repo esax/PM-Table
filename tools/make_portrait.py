@@ -35,16 +35,16 @@ BG = np.array([14, 18, 40], dtype=np.uint8)
 SHIRT = np.array([248, 239, 215], dtype=np.uint8)
 SHIRT_HI = np.array([254, 246, 219], dtype=np.uint8)
 
-# Tuned so Noda's skin mean lands next to Abe/Ishiba (~219, 132, 37).
+# Tuned so Noda's skin mean lands next to Suga/Kishida gold (~222, 143, 41).
 DEFAULT_GRADE = dict(
-    contrast=1.48,
-    bright=1.14,
+    contrast=1.42,
+    bright=1.20,
     color=1.12,
     sharpness=1.7,
-    rmul=0.84,
-    gmul=0.58,
-    bmul=0.15,
-    highlight_g=28,
+    rmul=0.86,
+    gmul=0.62,
+    bmul=0.17,
+    highlight_g=32,
 )
 
 
