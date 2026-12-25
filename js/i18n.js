@@ -6,8 +6,8 @@ window.PM_I18N = {
     splashEnter: "▶ 地図 / MAP",
     splashTop50: "名店TOP50",
     splashMyList: "★ お気に入り",
-    mapCredit: "首相動静2012-2026",
-    subtitle: "歴代首相の会食マップ (2012.12–2026.12)",
+    mapCredit: "官邸ログ kanteilog.com / 各社首相動静 2011-2026",
+    subtitle: "歴代首相の会食マップ (2011.09–2026.12)",
     statSpots: "店舗", statVisits: "回訪問",
     allPms: "全員", allCuisines: "全ジャンル",
     allPrefectures: "都道府県で探す", overseasOther: "海外・その他",
@@ -45,8 +45,8 @@ window.PM_I18N = {
     splashEnter: "▶ 地圖 / MAP",
     splashTop50: "名店TOP50",
     splashMyList: "★ 我的收藏",
-    mapCredit: "首相動静2012-2026",
-    subtitle: "日本歷任首相會食地圖 (2012.12–2026.12)",
+    mapCredit: "官邸日誌 kanteilog.com / 各社首相動静 2011-2026",
+    subtitle: "日本歷任首相會食地圖 (2011.09–2026.12)",
     statSpots: "間餐廳", statVisits: "次造訪",
     allPms: "全部首相", allCuisines: "全部料理",
     allPrefectures: "按地區篩選", overseasOther: "海外・其他",
@@ -84,8 +84,8 @@ window.PM_I18N = {
     splashEnter: "▶ MAP",
     splashTop50: "TOP 50",
     splashMyList: "★ MY LIST",
-    mapCredit: "首相動静2012-2026",
-    subtitle: "Japanese PM Dining Quest Map (2012.12–2026.12)",
+    mapCredit: "Kantei Log kanteilog.com / published PM daily logs 2011-2026",
+    subtitle: "Japanese PM Dining Quest Map (2011.09–2026.12)",
     statSpots: "Spots", statVisits: "Visits",
     allPms: "All PMs", allCuisines: "All Cuisines",
     allPrefectures: "Filter by Prefecture", overseasOther: "Overseas / Other",
@@ -120,7 +120,7 @@ window.PM_I18N = {
 };
 
 /* PM names are always shown in uppercase Romaji, in every language. */
-window.PM_ROMAJI = { abe: "SHINZO ABE", suga: "YOSHIHIDE SUGA", kishida: "FUMIO KISHIDA", ishiba: "SHIGERU ISHIBA", takaichi: "SANAE TAKAICHI" };
+window.PM_ROMAJI = { noda: "YOSHIHIKO NODA", abe: "SHINZO ABE", suga: "YOSHIHIDE SUGA", kishida: "FUMIO KISHIDA", ishiba: "SHIGERU ISHIBA", takaichi: "SANAE TAKAICHI" };
 
 window.PM_SUPPORTED_LANGS = ["ja", "en", "zh-Hant"];
 window.PM_LANG_KEY = "pm_table_lang";

@@ -1,6 +1,6 @@
 /* Prime Minister's Table — Interactive RPG Map Application (v2: 16x16 portraits, map popup, favorites) */
 (() => {
-  const PM_ORDER = ["abe", "suga", "kishida", "ishiba", "takaichi"];
+  const PM_ORDER = ["noda", "abe", "suga", "kishida", "ishiba", "takaichi"];
   const ROMAJI = window.PM_ROMAJI;
   const PIX = window.PM_PIXELS;
   const FAV_KEY = "pm_table_favorites_v1";
@@ -70,7 +70,7 @@
   const expandedVisitKeys = new Set();
 
   function attributionText(L10N) {
-    const credit = (L10N && L10N.mapCredit) || "首相動静2012-2026";
+    const credit = (L10N && L10N.mapCredit) || "官邸ログ kanteilog.com / 各社首相動静 2011-2026";
     return '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ' + credit;
   }
   const markerById = new Map();
@@ -1003,6 +1003,13 @@
   }
 
   const PM_BASIC = {
+    noda: {
+      birth: { ja: "1957年5月20日", en: "May 20, 1957", "zh-Hant": "1957年5月20日" },
+      zodiac: { ja: "牡牛座", en: "Taurus", "zh-Hant": "金牛座" },
+      from: { ja: "千葉県船橋市", en: "Funabashi, Chiba", "zh-Hant": "千葉縣船橋市" },
+      term: ["2011.09.02–2012.12.26"],
+      days: 482
+    },
     abe: {
       birth: { ja: "1954年9月21日", en: "Sep 21, 1954", "zh-Hant": "1954年9月21日" },
       zodiac: { ja: "乙女座", en: "Virgo", "zh-Hant": "處女座" },
@@ -1092,7 +1099,7 @@
     const tabs = document.getElementById("status-tabs");
     const body = document.getElementById("status-body");
     if (!tabs || !body) return;
-    if (!PM_ORDER.includes(state.statusPm)) state.statusPm = "abe";
+    if (!PM_ORDER.includes(state.statusPm)) state.statusPm = "noda";
     tabs.innerHTML = "";
     PM_ORDER.forEach((pm) => {
       const btn = document.createElement("button");
@@ -1306,7 +1313,7 @@
     initMap();
     bindEvents();
     syncChrome();
-    const res = await fetch("data/restaurants.json?v=20261221-5");
+    const res = await fetch("data/restaurants.json?v=20261225-1");
     state.data = await res.json();
     state.data.forEach((r) => {
       r.prefecture = detectPrefecture(r);
