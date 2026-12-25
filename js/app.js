@@ -70,7 +70,7 @@
   const expandedVisitKeys = new Set();
 
   function attributionText(L10N) {
-    const credit = (L10N && L10N.mapCredit) || "官邸ログ kanteilog.com / 各社首相動静 2011-2026";
+    const credit = (L10N && L10N.mapCredit) || "官邸ログ / 各社首相動静 2011-2026";
     return '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | ' + credit;
   }
   const markerById = new Map();
