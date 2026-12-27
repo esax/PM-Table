@@ -18,6 +18,8 @@
   ];
   const SHORT_PREFECTURES = [["神奈川", "神奈川県"], ["東京", "東京都"], ["大阪", "大阪府"], ["京都", "京都府"]];
   const OVERSEAS = "overseas";
+  const YEAR_MIN = 2011;
+  const YEAR_MAX = 2026;
 
   function matchFullPrefecture(text) {
     if (!text) return null;
@@ -60,7 +62,7 @@
   const state = {
     lang: "ja", pmFilters: new Set(), cuisineFilter: "all", prefectureFilter: "all",
     allStarOnly: false, favOnly: false, hideClosed: false, selectedId: null,
-    searchQuery: "", statusPm: "kishida",
+    searchQuery: "", yearFrom: YEAR_MIN, yearTo: YEAR_MAX, statusPm: "kishida",
     data: [], filtered: [], favs: loadFavs(), byId: new Map()
   };
 
@@ -111,37 +113,101 @@
       minWidth: minW,
       maxHeight: mobile ? Math.max(180, Math.round((window.innerHeight || 700) * 0.52)) : 470,
       closeButton: false,
-      autoPanPaddingTopLeft: mobile ? [8, 12] : [16, 16],
-      autoPanPaddingBottomRight: mobile ? [8, 28] : [16, 16]
+      autoPanPaddingTopLeft: mobile ? [12, 72] : [16, 24],
+      autoPanPaddingBottomRight: mobile ? [8, 36] : [16, 24]
     };
   }
 
+  function yearRangeActive() {
+    return state.yearFrom > YEAR_MIN || state.yearTo < YEAR_MAX;
+  }
+
+  function visitYear(v) {
+    const y = parseInt(String((v && v.date) || "").slice(0, 4), 10);
+    return Number.isFinite(y) ? y : 0;
+  }
+
+  function visitsForPeriod(r) {
+    const visits = (r && r.visits) || [];
+    if (!yearRangeActive()) return visits;
+    return visits.filter((v) => {
+      const y = visitYear(v);
+      return y >= state.yearFrom && y <= state.yearTo;
+    });
+  }
+
+  function pmCountsForPeriod(r) {
+    if (!yearRangeActive()) return (r && r.pm_counts) || {};
+    const counts = {};
+    visitsForPeriod(r).forEach((v) => {
+      if (!v || !v.pm) return;
+      counts[v.pm] = (counts[v.pm] || 0) + 1;
+    });
+    return counts;
+  }
+
+  function totalVisitsForPeriod(r) {
+    if (!yearRangeActive()) return (r && r.total_visits) || 0;
+    return visitsForPeriod(r).length;
+  }
+
+  function pmCountForPeriod(r) {
+    return Object.keys(pmCountsForPeriod(r)).filter((pm) => (pmCountsForPeriod(r)[pm] || 0) > 0).length;
+  }
+
   function selectedVisitCount(r) {
-    if (!state.pmFilters.size) return r.total_visits || 0;
+    const counts = pmCountsForPeriod(r);
+    if (!state.pmFilters.size) return totalVisitsForPeriod(r);
     let n = 0;
-    state.pmFilters.forEach((pm) => { n += r.pm_counts[pm] || 0; });
+    state.pmFilters.forEach((pm) => { n += counts[pm] || 0; });
     return n;
   }
 
   function restaurantMatchesPmFilters(r) {
     if (!state.pmFilters.size) return true;
+    const counts = pmCountsForPeriod(r);
     for (const pm of state.pmFilters) {
-      if ((r.pm_counts[pm] || 0) > 0) return true;
+      if ((counts[pm] || 0) > 0) return true;
     }
     return false;
   }
 
   function buildSearchKey(r) {
-    const cuisineBits = [];
-    Object.keys(window.PM_I18N || {}).forEach((lang) => {
-      const pack = window.PM_I18N[lang];
-      if (pack && pack.cuisines && r.category && pack.cuisines[r.category]) cuisineBits.push(pack.cuisines[r.category]);
-    });
-    return [r.name, r.hotel, r.area, r.address, r.category, r.genre_ja, r.tabelog_name, r.prefecture]
-      .concat(cuisineBits)
+    return [r.name, r.hotel, r.area, r.address, r.tabelog_name, r.prefecture]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
+  }
+
+  function restaurantPassesFilters(r, skip) {
+    skip = skip || {};
+    if (r.lat == null || r.lng == null) return false;
+    if (!skip.year && yearRangeActive() && visitsForPeriod(r).length === 0) return false;
+    if (!skip.pm && !restaurantMatchesPmFilters(r)) return false;
+    if (!skip.cuisine && state.cuisineFilter !== "all" && r.category !== state.cuisineFilter) return false;
+    if (!skip.prefecture) {
+      if (state.prefectureFilter === OVERSEAS) {
+        if (r.prefecture) return false;
+      } else if (state.prefectureFilter !== "all" && r.prefecture !== state.prefectureFilter) return false;
+    }
+    if (!skip.hideClosed && state.hideClosed && r.closed) return false;
+    if (!skip.allStar && state.allStarOnly && pmCountForPeriod(r) < 3) return false;
+    if (!skip.fav && state.favOnly && !state.favs.has(r.id)) return false;
+    if (!skip.search) {
+      const q = (state.searchQuery || "").trim().toLowerCase();
+      if (q && !(r._searchKey || "").includes(q)) return false;
+    }
+    return true;
+  }
+
+  function compareRanking(a, b) {
+    const visitDiff = totalVisitsForPeriod(b) - totalVisitsForPeriod(a);
+    if (visitDiff) return visitDiff;
+    const pmDiff = pmCountForPeriod(b) - pmCountForPeriod(a);
+    if (pmDiff) return pmDiff;
+    const ratingDiff = (b.tabelog_rating || 0) - (a.tabelog_rating || 0);
+    if (ratingDiff) return ratingDiff;
+    return String(a.name || "").localeCompare(String(b.name || ""), "ja");
   }
 
   function activeFilterCount() {
@@ -153,7 +219,12 @@
     if (state.favOnly) n++;
     if (state.hideClosed) n++;
     if (state.searchQuery) n++;
+    if (yearRangeActive()) n++;
     return n;
+  }
+
+  function anyFilterActive() {
+    return activeFilterCount() > 0;
   }
 
   function updateFilterBadge() {
@@ -227,7 +298,11 @@
     panel.inert = isMobile() && !open;
     if (isMobile()) panel.setAttribute("aria-hidden", open ? "false" : "true");
     else panel.removeAttribute("aria-hidden");
-    if (open) hideDrawers();
+    if (open) {
+      hideDrawers();
+      const dialog = document.getElementById("rpg-dialog");
+      if (dialog && !dialog.classList.contains("hidden")) closeDetailView();
+    }
     scheduleMapSize();
     setTimeout(refreshMapSize, 280);
   }
@@ -293,8 +368,26 @@
       hideBtn.setAttribute("aria-pressed", "false");
     }
     syncChrome();
-    if (state.data.length && mobile !== layoutMobile) updateMarkers();
-    else {
+    if (state.data.length && mobile !== layoutMobile) {
+      updateMarkers();
+      if (state.selectedId) {
+        if (mobile) {
+          if (map) map.closePopup();
+          renderSidePanel();
+        } else {
+          const panel = document.getElementById("rpg-dialog");
+          if (panel) panel.classList.add("hidden");
+          const backdrop = document.getElementById("dialog-backdrop");
+          if (backdrop) {
+            backdrop.classList.add("hidden");
+            backdrop.hidden = true;
+          }
+          document.body.classList.remove("detail-open");
+          const mk = markerById.get(state.selectedId);
+          if (mk) mk.openPopup();
+        }
+      }
+    } else {
       if (state.data.length) refreshPopupOptions();
       scheduleMapSize();
     }
@@ -355,6 +448,11 @@
     });
     map.addLayer(clusterGroup);
     map.on("popupopen", (e) => {
+      if (isMobile()) {
+        map.closePopup();
+        renderSidePanel();
+        return;
+      }
       wirePopup(e.popup);
       const mapEl = document.getElementById("map");
       if (mapEl && isMobile()) mapEl.classList.add("popup-open");
@@ -391,11 +489,13 @@
 
   function visitorsHtml(r) {
     const L10N = t();
-    const pms = PM_ORDER.filter((pm) => (r.pm_counts[pm] || 0) > 0)
-      .sort((a, b) => (r.pm_counts[b] || 0) - (r.pm_counts[a] || 0));
+    const counts = pmCountsForPeriod(r);
+    const periodVisits = visitsForPeriod(r);
+    const pms = PM_ORDER.filter((pm) => (counts[pm] || 0) > 0)
+      .sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
     return '<div class="visitor-list">' + pms.map((pm) => {
-      const cnt = r.pm_counts[pm];
-      const vs = r.visits.filter((v) => v.pm === pm);
+      const cnt = counts[pm];
+      const vs = periodVisits.filter((v) => v.pm === pm);
       const expanded = expandedVisitKeys.has(visitExpandKey(r.id, pm));
       const shown = expanded ? vs : shownVisitDates(vs);
       const dates = shown.map((v) => {
@@ -519,8 +619,12 @@
     state.hideClosed = false;
     state.favOnly = false;
     state.searchQuery = "";
+    state.yearFrom = YEAR_MIN;
+    state.yearTo = YEAR_MAX;
     const search = document.getElementById("search-input");
     if (search) search.value = "";
+    syncSearchClear();
+    syncYearControls();
     document.getElementById("btn-allstar").classList.remove("active");
     document.getElementById("btn-hide-closed").classList.remove("active");
     document.getElementById("btn-hide-closed").setAttribute("aria-pressed", "false");
@@ -539,7 +643,11 @@
       const mk = markerById.get(r.id);
       if (!mk) return;
       if (clusterGroup.hasLayer(mk) || tries <= 0) {
-        clusterGroup.zoomToShowLayer(mk, () => setTimeout(() => { map.setView([r.lat, r.lng], Math.max(map.getZoom(), 16), { animate: false }); mk.openPopup(); }, 80));
+        clusterGroup.zoomToShowLayer(mk, () => setTimeout(() => {
+          map.setView([r.lat, r.lng], Math.max(map.getZoom(), 16), { animate: false });
+          if (isMobile()) renderSidePanel();
+          else mk.openPopup();
+        }, 80));
       } else {
         setTimeout(() => tryOpen(tries - 1), 150);
       }
@@ -554,13 +662,50 @@
     openSpot(r);
   }
 
+  function closeDetailView() {
+    const panel = document.getElementById("rpg-dialog");
+    const backdrop = document.getElementById("dialog-backdrop");
+    if (panel) panel.classList.add("hidden");
+    if (backdrop) {
+      backdrop.classList.add("hidden");
+      backdrop.hidden = true;
+    }
+    document.body.classList.remove("detail-open");
+    state.selectedId = null;
+    if (map) map.closePopup();
+    renderLists();
+  }
+
   function renderSidePanel() {
     const panel = document.getElementById("rpg-dialog");
+    const backdrop = document.getElementById("dialog-backdrop");
     const r = state.selectedId ? state.byId.get(state.selectedId) : null;
-    if (!r) { panel.classList.add("hidden"); return; }
+    if (!panel) return;
+    if (!r) {
+      panel.classList.add("hidden");
+      if (backdrop) {
+        backdrop.classList.add("hidden");
+        backdrop.hidden = true;
+      }
+      document.body.classList.remove("detail-open");
+      return;
+    }
     panel.innerHTML = cardHtml(r);
     panel.classList.remove("hidden");
-    panel.querySelector(".card-close").onclick = () => { panel.classList.add("hidden"); state.selectedId = null; map.closePopup(); renderLists(); };
+    if (isMobile() && backdrop) {
+      backdrop.hidden = false;
+      backdrop.classList.remove("hidden");
+      document.body.classList.add("detail-open");
+    }
+    panel.querySelector(".card-close").onclick = () => { closeDetailView(); };
+    panel.querySelectorAll(".star-btn, .card-fav").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = btn.getAttribute("data-star-id");
+        if (id) toggleFav(id);
+      };
+    });
     panel.querySelectorAll("[data-status-pm]").forEach((btn) => {
       btn.onclick = (e) => {
         e.preventDefault();
@@ -569,6 +714,8 @@
       };
     });
     bindVisitExpand(panel);
+    const scroller = panel.querySelector(".rpg-card");
+    enableTouchScroll(scroller);
   }
 
   function refreshOpenCards() {
@@ -608,7 +755,7 @@
 
   function buildPinIcon(r) {
     const vCount = selectedVisitCount(r);
-    const legendary = r.total_visits >= 10 || Object.keys(r.pm_counts).length >= 3;
+    const legendary = totalVisitsForPeriod(r) >= 10 || pmCountForPeriod(r) >= 3;
     const fav = state.favs.has(r.id);
     const iconHtml = '<div class="rpg-pin' + (legendary ? " legendary" : "") + (fav ? " fav" : "") + (r.closed ? " closed" : "") + '">' + cuisineDot(r.category) +
       (vCount >= 3 ? '<span class="rpg-pin-badge">' + vCount + "</span>" : "") + (fav ? '<span class="rpg-pin-star">★</span>' : "") + "</div>";
@@ -639,6 +786,27 @@
     renderPrefectureSelect();
     document.getElementById("ui-ranking-btn").textContent = L10N.rankingBtn;
     document.getElementById("ui-ranking-title").textContent = L10N.rankingTitle;
+    const rankingSort = document.getElementById("ui-ranking-sort");
+    if (rankingSort) rankingSort.textContent = L10N.rankingSortNote;
+    const search = document.getElementById("search-input");
+    if (search) {
+      search.placeholder = L10N.searchPlaceholder;
+      search.setAttribute("aria-label", L10N.searchPlaceholder);
+    }
+    const searchClear = document.getElementById("search-clear");
+    if (searchClear) searchClear.setAttribute("aria-label", L10N.searchClear);
+    const yearLabel = document.getElementById("ui-year-label");
+    if (yearLabel) yearLabel.textContent = L10N.yearLabel;
+    const yearAll = document.getElementById("ui-year-all");
+    if (yearAll) yearAll.textContent = L10N.yearAll;
+    const yearFrom = document.getElementById("ui-year-from");
+    if (yearFrom) yearFrom.textContent = L10N.yearFrom;
+    const yearTo = document.getElementById("ui-year-to");
+    if (yearTo) yearTo.textContent = L10N.yearTo;
+    const countsNote = document.getElementById("filter-counts-note");
+    if (countsNote) countsNote.textContent = L10N.filterCountsNote;
+    syncYearControls();
+    updateFilterCountsNote();
     document.getElementById("ui-fav-btn").textContent = L10N.favBtn;
     document.getElementById("ui-fav-title").textContent = L10N.favTitle;
     document.getElementById("ui-fav-only").textContent = L10N.favOnly;
@@ -697,7 +865,10 @@
     allBtn.onclick = () => { state.pmFilters.clear(); renderPmFilters(); updateMarkers(); };
     wrap.appendChild(allBtn);
     PM_ORDER.forEach((pm) => {
-      const visits = state.data.reduce((acc, r) => acc + (r.lat != null ? (r.pm_counts[pm] || 0) : 0), 0);
+      const visits = state.data.reduce((acc, r) => {
+        if (!restaurantPassesFilters(r, { pm: true })) return acc;
+        return acc + (pmCountsForPeriod(r)[pm] || 0);
+      }, 0);
       const on = state.pmFilters.has(pm);
       const btn = document.createElement("button");
       btn.type = "button";
@@ -756,9 +927,13 @@
     const counts = new Map();
     let overseas = 0;
     state.data.forEach((r) => {
+      if (!restaurantPassesFilters(r, { prefecture: true })) return;
       if (r.prefecture) counts.set(r.prefecture, (counts.get(r.prefecture) || 0) + 1);
       else overseas++;
     });
+    if (state.prefectureFilter !== "all" && state.prefectureFilter !== OVERSEAS && !counts.has(state.prefectureFilter)) {
+      counts.set(state.prefectureFilter, 0);
+    }
     const names = [...counts.keys()].sort((a, b) => {
       if (a === "東京都" && b !== "東京都") return -1;
       if (b === "東京都" && a !== "東京都") return 1;
@@ -781,20 +956,47 @@
   }
 
   function filterData() {
-    const q = (state.searchQuery || "").trim().toLowerCase();
-    state.filtered = state.data.filter((r) => {
-      if (r.lat == null || r.lng == null) return false;
-      if (!restaurantMatchesPmFilters(r)) return false;
-      if (state.cuisineFilter !== "all" && r.category !== state.cuisineFilter) return false;
-      if (state.prefectureFilter === OVERSEAS) {
-        if (r.prefecture) return false;
-      } else if (state.prefectureFilter !== "all" && r.prefecture !== state.prefectureFilter) return false;
-      if (state.hideClosed && r.closed) return false;
-      if (state.allStarOnly && Object.keys(r.pm_counts).length < 3) return false;
-      if (state.favOnly && !state.favs.has(r.id)) return false;
-      if (q && !(r._searchKey || "").includes(q)) return false;
-      return true;
-    });
+    state.filtered = state.data.filter((r) => restaurantPassesFilters(r));
+  }
+
+  function updateFilterCountsNote() {
+    const note = document.getElementById("filter-counts-note");
+    if (!note) return;
+    note.hidden = !anyFilterActive();
+  }
+
+  function syncSearchClear() {
+    const input = document.getElementById("search-input");
+    const clear = document.getElementById("search-clear");
+    if (!clear) return;
+    clear.hidden = !(input && input.value);
+  }
+
+  function syncYearControls() {
+    const from = document.getElementById("year-from");
+    const to = document.getElementById("year-to");
+    const fromVal = document.getElementById("year-from-value");
+    const toVal = document.getElementById("year-to-value");
+    const label = document.getElementById("year-range-label");
+    const allBtn = document.getElementById("btn-year-all");
+    if (from) from.value = String(state.yearFrom);
+    if (to) to.value = String(state.yearTo);
+    if (fromVal) fromVal.textContent = String(state.yearFrom);
+    if (toVal) toVal.textContent = String(state.yearTo);
+    if (label) label.textContent = state.yearFrom + "–" + state.yearTo;
+    if (allBtn) allBtn.classList.toggle("active", !yearRangeActive());
+  }
+
+  function applyYearRange(from, to, refresh) {
+    let a = Math.max(YEAR_MIN, Math.min(YEAR_MAX, Number(from) || YEAR_MIN));
+    let b = Math.max(YEAR_MIN, Math.min(YEAR_MAX, Number(to) || YEAR_MAX));
+    if (a > b) {
+      const tmp = a; a = b; b = tmp;
+    }
+    state.yearFrom = a;
+    state.yearTo = b;
+    syncYearControls();
+    if (refresh !== false) updateMarkers();
   }
 
   function fitFilteredBounds() {
@@ -829,10 +1031,11 @@
         icon: buildPinIcon(r),
         title: r.name
       });
-      marker.bindPopup(() => cardHtml(r), popupOptions());
+      if (!isMobile()) marker.bindPopup(() => cardHtml(r), popupOptions());
       marker.on("click", () => {
         state.selectedId = r.id;
         document.getElementById("map-hint").classList.add("hidden");
+        if (isMobile()) renderSidePanel();
         renderLists();
       });
       markerById.set(r.id, marker);
@@ -844,17 +1047,28 @@
     renderLists();
     updateFavButtons();
     updateFilterBadge();
+    renderPmFilters();
+    renderPrefectureSelect();
+    updateFilterCountsNote();
+    syncSearchClear();
+    syncYearControls();
+    if (state.selectedId) {
+      const stillVisible = state.filtered.some((r) => r.id === state.selectedId);
+      if (!stillVisible) closeDetailView();
+      else refreshOpenCards();
+    }
     if (opts && opts.fit) fitFilteredBounds();
   }
 
   function listItemHtml(r, i, withUnstar) {
     const L10N = t();
-    const pmCount = Object.keys(r.pm_counts).length;
+    const pmCount = pmCountForPeriod(r);
+    const visits = totalVisitsForPeriod(r);
     const closedBadge = r.closed ? '<span class="badge-closed list-closed">' + esc(L10N.closed) + "</span>" : "";
     return '<div class="ranking-item' + (state.selectedId === r.id ? " sel" : "") + '" data-id="' + r.id + '">' +
       '<div class="ranking-item-top"><span class="ranking-name">' + (i + 1) + ". " + esc(r.name) + (r.hotel ? "（" + esc(r.hotel) + "）" : "") + closedBadge + '</span>' +
-      (withUnstar ? '<button type="button" class="star-btn on small" data-star-id="' + r.id + '">★</button>' : '<span class="ranking-visits">♥ ' + r.total_visits + "</span>") + "</div>" +
-      '<div class="ranking-sub"><span>' + esc(r.area || r.hotel || "") + "</span>" + (r.tabelog_rating ? "<span>★ " + r.tabelog_rating.toFixed(2) + "</span>" : "") + "<span>" + pmCount + " PM</span><span>♥ " + r.total_visits + "</span></div></div>";
+      (withUnstar ? '<button type="button" class="star-btn on small" data-star-id="' + r.id + '">★</button>' : '<span class="ranking-visits">♥ ' + visits + "</span>") + "</div>" +
+      '<div class="ranking-sub"><span>' + esc(r.area || r.hotel || "") + "</span>" + (r.tabelog_rating ? "<span>★ " + r.tabelog_rating.toFixed(2) + "</span>" : "") + "<span>" + pmCount + " PM</span><span>♥ " + visits + "</span></div></div>";
   }
 
   function fillTaste(template, values) {
@@ -901,7 +1115,7 @@
   function renderLists() {
     const L10N = t();
     const rank = document.getElementById("ranking-list");
-    rank.innerHTML = state.filtered.slice(0, 50).map((r, i) => listItemHtml(r, i, false)).join("");
+    rank.innerHTML = state.filtered.slice().sort(compareRanking).slice(0, 50).map((r, i) => listItemHtml(r, i, false)).join("");
     const favList = document.getElementById("fav-list");
     const favs = [...state.favs].map((id) => state.byId.get(id)).filter((r) => r && r.lat != null);
     renderTasteTwin(favs);
@@ -1173,9 +1387,11 @@
 
   function bindSearchInput() {
     const input = document.getElementById("search-input");
+    const clear = document.getElementById("search-clear");
     if (!input) return;
     const apply = () => {
       state.searchQuery = input.value || "";
+      syncSearchClear();
       updateMarkers();
     };
     input.addEventListener("compositionstart", () => { searchComposing = true; });
@@ -1185,10 +1401,27 @@
       searchTimer = setTimeout(apply, 180);
     });
     input.addEventListener("input", () => {
+      syncSearchClear();
       if (searchComposing) return;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(apply, 180);
     });
+    if (clear) {
+      clear.addEventListener("click", () => {
+        input.value = "";
+        apply();
+        input.focus();
+      });
+    }
+  }
+
+  function bindYearFilter() {
+    const from = document.getElementById("year-from");
+    const to = document.getElementById("year-to");
+    const allBtn = document.getElementById("btn-year-all");
+    if (from) from.addEventListener("input", () => applyYearRange(from.value, state.yearTo));
+    if (to) to.addEventListener("input", () => applyYearRange(state.yearFrom, to.value));
+    if (allBtn) allBtn.addEventListener("click", () => applyYearRange(YEAR_MIN, YEAR_MAX));
   }
 
   function bindEvents() {
@@ -1250,8 +1483,15 @@
         scheduleMapSize();
         return;
       }
+      const dialog = document.getElementById("rpg-dialog");
+      if (dialog && !dialog.classList.contains("hidden")) {
+        closeDetailView();
+        return;
+      }
       if (document.body.classList.contains("filters-open")) setFiltersOpen(false);
     });
+    const dialogBackdrop = document.getElementById("dialog-backdrop");
+    if (dialogBackdrop) dialogBackdrop.addEventListener("click", () => closeDetailView());
     document.getElementById("legend-toggle").addEventListener("click", () => {
       const box = document.getElementById("map-legend");
       setLegendCollapsed(!box.classList.contains("collapsed"));
@@ -1273,6 +1513,7 @@
       L.DomEvent.disableScrollPropagation(statusBackdropEl);
     }
     bindSearchInput();
+    bindYearFilter();
     window.addEventListener("resize", onLayoutChange);
     window.addEventListener("orientationchange", onLayoutChange);
     if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", onLayoutChange);
