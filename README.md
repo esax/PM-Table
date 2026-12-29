@@ -6,7 +6,7 @@ An interactive 16-bit RPG/dungeon-style dining map of Japanese Prime Ministers (
 - **Trilingual i18n** (`ja`, `zh-Hant`, `zh-Hans`, plus `en` ready in `js/i18n.js`)
 - **16-bit Pixel-Art PM Portraits** + Pixel Heart visit counters (red hearts for 1–5 visits, gold heart × N for 6+ visits)
 - **Leaflet + MarkerCluster** interactive map with warm retro parchment tiles
-- **518 geocoded restaurants** covering 1,405 visits, with Tabelog scores & direct links
+- **518 geocoded restaurants** covering 1,406 visits, with Tabelog scores & direct links
 
 ## Live site
 

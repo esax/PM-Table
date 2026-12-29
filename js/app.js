@@ -1554,7 +1554,7 @@
     initMap();
     bindEvents();
     syncChrome();
-    const res = await fetch("data/restaurants.json?v=20261225-1");
+    const res = await fetch("data/restaurants.json?v=20261229-1");
     state.data = await res.json();
     state.data.forEach((r) => {
       r.prefecture = detectPrefecture(r);
